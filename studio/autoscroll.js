@@ -8,41 +8,61 @@ export function advance({ y, down, rest }, seconds, end, speed) {
   return { y: next, down, rest: 0 };
 }
 
+const ease = (part) => (part < 0.5 ? 2 * part * part : 1 - (2 - 2 * part) ** 2 / 2);
+/** How far down the page its first device is in full view. */
+function toLead(page) {
+  const box = page.querySelector(".lead .moves")?.getBoundingClientRect();
+  return box ? Math.max(0, page.scrollTop + Math.min(box.top - 24, box.bottom - page.clientHeight + 24)) : 0;
+}
+
 /**
- * Scrolls the page inside a frame by itself. It waits while the pointer is over it, and stops
- * once the person scrolls or edits. With reduced motion it only starts from the button.
+ * Moves what the preview shows. Tall pictures glide through their screens, as they do in a portfolio
+ * clip, and the page itself can scroll too. The page waits while the pointer is over it, and stops once
+ * the person scrolls or edits. With reduced motion everything starts only from the button.
  */
 export function createAutoScroll(frame, view, button) {
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
-  let on = !calm.matches;
+  let page = !calm.matches;
+  let screens = !calm.matches;
+  let has = { page: false, screens: false };
   let over = false;
-  let shown = false;
   let last = 0;
   let state = { y: 0, down: true, rest: 1.2 };
+  // A page that holds still goes to its laptop or phones once, so their scroll is seen.
+  let arriving = 0;
 
+  const moving = () => (has.page && page) || (has.screens && screens);
   function label() {
-    button.textContent = on ? "Pause scroll" : "Auto scroll";
-    button.hidden = !shown;
-  }
-  function set(value) {
-    on = value;
-    if (on) state = { y: frame.contentWindow?.scrollY ?? 0, down: true, rest: 0 };
-    label();
+    button.textContent = moving() ? "Pause scroll" : "Auto scroll";
+    button.hidden = !has.page && !has.screens;
+    frame.contentDocument?.documentElement?.classList.toggle("playing", screens);
   }
   function step(now) {
     requestAnimationFrame(step);
     const seconds = Math.min(0.1, (now - last) / 1000);
     last = now;
-    const page = frame.contentDocument?.scrollingElement;
-    if (!on || over || !shown || !page?.querySelector("main")) return;
-    state = advance(state, seconds, page.scrollHeight - page.clientHeight, page.clientWidth > 700 ? 130 : 90);
+    const inside = frame.contentDocument?.scrollingElement;
+    if (!page || !inside?.querySelector("main")) return;
+    if (!has.page && has.screens && screens && arriving < 1) {
+      state.rest -= seconds;
+      if (state.rest > 0) return;
+      arriving = Math.min(1, arriving + seconds / 1.8);
+      frame.contentWindow.scrollTo({ top: toLead(inside) * ease(arriving), behavior: "instant" });
+    }
+    if (over || !has.page) return;
+    state = advance(state, seconds, inside.scrollHeight - inside.clientHeight, inside.clientWidth > 700 ? 130 : 90);
     frame.contentWindow.scrollTo({ top: state.y, behavior: "instant" });
   }
   requestAnimationFrame(step);
 
-  const stop = () => on && set(false);
+  const stop = () => {
+    page = false;
+    label();
+  };
   frame.addEventListener("load", () => {
     state = { y: 0, down: true, rest: 1.2 };
+    arriving = 0;
+    label();
     for (const name of ["wheel", "touchstart", "pointerdown", "keydown"]) frame.contentWindow.addEventListener(name, stop, { passive: true });
   });
   // Touching the preview is handled above. A mouse resting on it is enough to hold it still.
@@ -53,7 +73,9 @@ export function createAutoScroll(frame, view, button) {
   });
   button.addEventListener("wheel", stop, { passive: true });
   button.addEventListener("click", () => {
-    set(!on);
+    page = screens = !moving();
+    if (page) state = { y: frame.contentWindow?.scrollY ?? 0, down: true, rest: 0 };
+    label();
     // The pointer is on the preview's own button, so let it move straight away.
     over = false;
   });
@@ -62,14 +84,18 @@ export function createAutoScroll(frame, view, button) {
     stop,
     /** Starts from the top, for a new project. */
     restart() {
-      on = !calm.matches;
+      page = screens = !calm.matches;
       state = { y: 0, down: true, rest: 1.2 };
       label();
     },
-    /** Only a whole page scrolls. A cover or section does not. */
-    show(value) {
-      shown = value;
+    /** What can move in the view that is open. */
+    show(can) {
+      if (can.page && !has.page) state.y = frame.contentWindow?.scrollY ?? 0;
+      has = can;
       label();
+    },
+    get playing() {
+      return screens;
     },
   };
 }
@@ -79,25 +105,31 @@ export function createAutoScroll(frame, view, button) {
  * by its fingerprint, so `pageScriptHash` must be updated whenever the script changes.
  */
 export const pageScript = `(() => {
-const button = document.querySelector("#scroll"), page = document.scrollingElement;
-let on = !matchMedia("(prefers-reduced-motion: reduce)").matches, y = scrollY, down = true, rest = 1.6, last = 0;
-const set = (value) => { on = value; y = scrollY; down = true; button.textContent = on ? "Pause scroll" : "Auto scroll"; };
-const stop = (event) => { if (on && (event.type === "wheel" || event.target !== button)) set(false); };
+const button = document.querySelector("#scroll"), page = document.scrollingElement, canScroll = "scroll" in document.body.dataset, screens = Boolean(document.querySelector(".moves"));
+let on = canScroll, play = screens, go = !canScroll && screens ? 0 : 1, y = 0, down = true, rest = 1.6, last = 0;
+const label = () => { button.textContent = on || play ? "Pause scroll" : "Auto scroll"; document.documentElement.classList.toggle("playing", play); };
+const stop = (event) => { go = 1; if (on && (event.type === "wheel" || event.target !== button)) { on = false; label(); } };
 const step = (now) => {
   requestAnimationFrame(step);
   const seconds = Math.min(0.1, (now - last) / 1000), end = page.scrollHeight - page.clientHeight;
   last = now;
-  button.hidden = end < 40;
+  button.hidden = !screens && end < 40;
+  if (go < 1 && (rest -= seconds) <= 0) {
+    const box = document.querySelector(".lead .moves")?.getBoundingClientRect();
+    go = Math.min(1, go + seconds / 1.8);
+    if (box) scrollTo({ top: Math.max(0, scrollY + Math.min(box.top - 24, box.bottom - page.clientHeight + 24)) * (go < 0.5 ? 2 * go * go : 1 - (2 - 2 * go) ** 2 / 2), behavior: "instant" });
+  }
   if (!on || end < 40) return;
   if (rest > 0) { rest -= seconds; return; }
   y += (down ? 1 : -6) * (innerWidth > 700 ? 130 : 90) * seconds;
   if (y >= end || y <= 0) { y = y <= 0 ? 0 : end; down = y === 0; rest = 1.6; }
   scrollTo({ top: y, behavior: "instant" });
 };
+if (matchMedia("(prefers-reduced-motion: reduce)").matches) { on = play = false; go = 1; }
 for (const name of ["wheel", "touchstart", "pointerdown", "keydown"]) addEventListener(name, stop, { passive: true });
-addEventListener("blur", () => { if (document.activeElement?.tagName === "IFRAME") set(false); });
-button.addEventListener("click", () => { rest = 0; set(!on); });
-set(on);
+addEventListener("blur", () => { if (document.activeElement?.tagName === "IFRAME") { on = false; label(); } });
+button.addEventListener("click", () => { const start = !(on || play); on = start && canScroll; play = start && screens; go = 1; y = scrollY; down = true; rest = 0; label(); });
+label();
 requestAnimationFrame(step);
 })();`;
-export const pageScriptHash = "sha256-dD4tiC3k+9YEjk3ayeEknVvXqGK6O/4UlJNCStTmBng=";
+export const pageScriptHash = "sha256-m7NKQrxFm6Q+rROQ0wFf7/uqvDdGAsnmrZK35tJoLvU=";

@@ -26,7 +26,7 @@
     "accent": "#f0a01e",
     "pictures": [
       {
-        "file": "fornax-home.webp",
+        "file": "fornax-page.webp",
         "alt": "The Fornax Suites homepage"
       },
       {
@@ -61,16 +61,16 @@
     "accent": "#1d5c3f",
     "pictures": [
       {
-        "file": "cabra-farming.webp",
-        "alt": "What sets Cabra apart"
+        "file": "cabra-offerings-page.webp",
+        "alt": "What Cabra Malawi offers"
       },
       {
-        "file": "cabra-home.webp",
+        "file": "cabra-home-page.webp",
         "alt": "The Cabra Malawi homepage"
       },
       {
-        "file": "cabra-beekeeping.webp",
-        "alt": "Beekeeping products"
+        "file": "cabra-impact-page.webp",
+        "alt": "Cabra Malawi's impact"
       }
     ]
   },

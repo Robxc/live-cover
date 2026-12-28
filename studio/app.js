@@ -1,15 +1,18 @@
 import { createAutoScroll } from "./autoscroll.js";
 import { createPicker } from "./colour.js";
-import { drawCover } from "./cover.js";
-import { isTall, mounted, phonesFor, scene } from "./device.js";
+import { drawCover, filmCover, openCover } from "./cover.js";
+import { isLong, isTall, mounted, moving, phonesFor, scene } from "./device.js";
 import { fromEntry, fromHandle, fromList } from "./folder.js";
 import { ReadError, readGitHub } from "./github.js";
+import { glide } from "./glide.js";
 import { buildPage, embedCode, safeUrl, when } from "./page.js";
 import { createPanels } from "./panels.js";
 import { preparePicture } from "./pictures.js";
 import { parseRepo } from "./read.js";
 import { allRecent, dropRecent, keepRecent, plain, readFields } from "./recent.js";
 import { isMine, listShared, report, share, unshare } from "./shared.js";
+import { withRoll } from "./roll.js";
+import { canPicture, pictureSite } from "./site.js";
 import { sectionHtml, sectionProps, sectionReact } from "./section.js";
 import { createTheme } from "./theme.js";
 
@@ -28,6 +31,8 @@ let project = null;
 let pictures = [];
 let icon = null;
 let ownColour = false;
+// Until the person decides, the page itself holds still when its screens already move.
+let ownScroll = false;
 
 const lines = (text) => text.split("\n").map((line) => line.trim()).filter(Boolean);
 const capital = (text) => text[0].toUpperCase() + text.slice(1);
@@ -60,6 +65,7 @@ function current() {
     icon: field.icon.checked ? icon : null,
     laptop: field.laptop.checked,
     phones: field.phones.checked,
+    glides: field.glides.checked,
     tools: field.tools.value.split(",").map((tool) => tool.trim()).filter(Boolean),
     languages: field.languages.checked ? project.languages : [],
     links: links(),
@@ -77,13 +83,15 @@ function current() {
 
 /** Puts the pictures on their devices, which the page needs before it is built. */
 async function dressed() {
-  const now = current();
+  const now = { ...(await withRoll(current())) };
   const lead = now.pictures[0];
   const tall = now.pictures.filter(isTall);
   const inLead = lead && isTall(lead) ? phonesFor(Math.min(3, tall.length)) : [];
   now.pictures = await Promise.all(
     now.pictures.map(async (picture) => {
-      const name = isTall(picture) ? now.phones && !picture.cutout && (inLead[tall.indexOf(picture)] ?? "phone") : picture === lead && now.laptop && "laptop";
+      const name = isTall(picture) ? now.phones && !picture.cutout && (inLead[tall.indexOf(picture)] ?? "phone") : (picture === lead || isLong(picture)) && now.laptop && "laptop";
+      const move = now.glides && (name || isLong(picture)) ? await moving(picture, name) : null;
+      if (move) return { ...picture, moving: { ...move, width: move.strip.width, height: move.strip.height } };
       if (!name) return picture;
       const { src, width, height } = await mounted(picture, name);
       return { ...picture, mounted: { src, width, height } };
@@ -96,7 +104,7 @@ const fileName = () => field.title.value.trim().toLowerCase().replace(/[^\p{L}\p
 
 /** The section's picture: the devices on a clear background, at a size that suits a web page. */
 async function sectionPicture() {
-  const shown = await scene(current());
+  const shown = await scene(await withRoll(current()));
   if (!shown) return null;
   const image = shown.canvas;
   const [w, h] = [image.naturalWidth ?? image.width, image.naturalHeight ?? image.height];
@@ -109,7 +117,7 @@ async function sectionPicture() {
 }
 async function section(source) {
   const canvas = await sectionPicture();
-  const image = canvas && { src: source ?? canvas.toDataURL("image/webp", 0.88), width: canvas.width, height: canvas.height, alt: current().pictures[0].alt || `${current().title} on screen` };
+  const image = canvas && { src: source ?? canvas.toDataURL("image/webp", 0.88), width: canvas.width, height: canvas.height, alt: current().pictures[0]?.alt || `${current().title} on screen` };
   return sectionProps(current(), image, field.layout.value);
 }
 async function showSection(turn) {
@@ -127,8 +135,12 @@ async function show() {
   const turn = ++showTurn;
   if (device() === "cover") return showCover();
   if (device() === "section") return showSection(turn);
-  const page = buildPage(await dressed(), await typeface);
+  const now = await dressed();
+  const page = buildPage(now, await typeface);
   if (turn !== showTurn) return;
+  const screens = now.pictures.some((picture) => picture.moving);
+  if (!ownScroll) field.scrolls.checked = !screens;
+  autoScroll.show({ page: field.scrolls.checked, screens });
   const old = frame.contentDocument;
   if (!shownOnce || !old?.querySelector("main")) {
     frame.srcdoc = page;
@@ -154,9 +166,30 @@ async function show() {
 let coverTurn = 0;
 async function showCover() {
   const turn = ++coverTurn;
-  const canvas = await drawCover(current());
-  if (turn === coverTurn) $("#cover").src = canvas.toDataURL("image/webp", 0.9);
+  const { canvas, paint } = await openCover(await withRoll(current()));
+  if (turn !== coverTurn || device() !== "cover") return;
+  const face = $("#cover");
+  const draw = () => face.getContext("2d").drawImage(canvas, 0, 0);
+  draw();
+  face.setAttribute("aria-label", `Cover of ${current().title}`);
+  $("#film-cover").hidden = !paint;
+  autoScroll.show({ page: false, screens: Boolean(paint) });
+  if (!paint) return;
+  let seconds = 0;
+  let last = performance.now();
+  const step = (now) => {
+    if (turn !== coverTurn || device() !== "cover") return;
+    if (autoScroll.playing && !filming) {
+      seconds += Math.min(0.1, (now - last) / 1000);
+      paint(glide(seconds));
+      draw();
+    }
+    last = now;
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
 }
+let filming = false;
 let waiting = 0;
 function refresh() {
   clearTimeout(waiting);
@@ -168,7 +201,7 @@ function refresh() {
 const device = () => document.querySelector('[name="device"]:checked').value;
 function fit() {
   for (const part of document.querySelectorAll("[data-for]")) part.hidden = part.dataset.for !== (/\d/.test(device()) ? "page" : device());
-  autoScroll.show(/\d/.test(device()));
+  if (device() === "section") autoScroll.show({ page: false, screens: false });
   $("#cover").hidden = device() !== "cover";
   frame.hidden = device() === "cover";
   if (frame.hidden) return;
@@ -184,7 +217,7 @@ function fit() {
 $(".devices").addEventListener("change", () => {
   fit();
   void show();
-  status.textContent = { cover: "A picture for a portfolio card or a post.", section: "A block for a website you already have. Links work once it is on your site." }[device()] ?? "";
+  status.textContent = { cover: "A picture or a video for a portfolio card or a post.", section: "A block for a website you already have. Links work once it is on your site." }[device()] ?? "";
 });
 
 function button(words, label, act) {
@@ -214,6 +247,16 @@ function showPictures(focus) {
           refresh();
         }),
       );
+      if (picture.height / picture.width >= 1.6 && !picture.cutout)
+        item.append(
+          button(picture.desktop ? "Use a phone" : "Use a laptop", `Show ${name} on a ${picture.desktop ? "phone" : "laptop"}`, (event) => {
+            const place = [...item.querySelectorAll("button")].indexOf(event.currentTarget);
+            picture.desktop = !picture.desktop;
+            if (picture.desktop) field.laptop.checked = true;
+            showPictures([index, place]);
+            refresh();
+          }),
+        );
       if (index)
         item.append(
           button("Put first", `Put ${name} first`, () => {
@@ -243,6 +286,7 @@ function noteLive() {
   const site = safeUrl(field.site.value);
   field.live.disabled = !site;
   if (!site) field.live.checked = false;
+  $("#from-site").disabled = !canPicture(site);
   $("#live-note").textContent = field.live.checked ? "Some websites refuse to be shown inside another page. If the preview stays blank, turn this off." : "";
 }
 
@@ -257,9 +301,11 @@ function fill(found) {
   field.languages.disabled = !found.languages.length;
   $("#icon-row").hidden = !icon;
   field.icon.checked = Boolean(icon) && /app|game/.test(found.kind);
-  // A website's screenshot belongs on a laptop. Banners and collages do not.
-  field.laptop.checked = found.kind === "website" && Boolean(pictures[0]) && pictures[0].width / pictures[0].height > 1.25 && pictures[0].width / pictures[0].height < 2.1;
+  // Everything goes on a laptop or phone, so it can scroll. A cut-out picture has a shape of its own.
+  field.laptop.checked = !pictures[0]?.cutout;
+  field.glides.checked = true;
   field.phones.checked = true;
+  ownScroll = false;
   // GitHub's own pages allow being shown inside others. Most other sites have to be tried.
   field.live.checked = /^https:\/\/[\w-]+\.github\.io\//.test(found.site);
   noteLive();
@@ -281,7 +327,7 @@ async function keep() {
   if (!id) return;
   const { title, accent } = current();
   const { pictures: _, icon: __, ...rest } = project;
-  const entry = { id, shareId, saved: Date.now(), title, kind: field.kind.value, accent, ownColour, project: structuredClone(rest), pictures: pictures.map(plain), icon: plain(icon), fields: readFields(panel.elements) };
+  const entry = { id, shareId, saved: Date.now(), title, kind: field.kind.value, accent, ownColour, ownScroll, project: structuredClone(rest), pictures: pictures.map(plain), icon: plain(icon), fields: readFields(panel.elements) };
   try {
     entry.cover = (await smallCover(960)).toDataURL("image/webp", 0.85);
     // It may have been turned off, or another project opened, while the cover was drawn.
@@ -299,7 +345,7 @@ async function smallCover(width) {
   const canvas = Object.assign(document.createElement("canvas"), { width, height: width * 0.625 });
   const ctx = canvas.getContext("2d");
   ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(await drawCover(current()), 0, 0, canvas.width, canvas.height);
+  ctx.drawImage(await drawCover(await withRoll(current())), 0, 0, canvas.width, canvas.height);
   return canvas;
 }
 
@@ -417,6 +463,7 @@ function openRecent(entry) {
     picker.set(entry.accent);
   }
   ownColour = entry.ownColour;
+  ownScroll = entry.ownScroll ?? false;
   noteLive();
   showPictures();
   kept = entry.id;
@@ -437,13 +484,13 @@ async function openPicture({ open, alt = "" }) {
 }
 
 /** Puts a picture that arrived late in its place, without disturbing what the person is doing. */
-function placePicture(picture) {
+function placePicture(picture, always = false) {
   const at = pictures.findIndex(({ order }) => order > picture.order);
   const place = at < 0 ? pictures.length : at;
   const list = $("#pictures");
   const row = [...list.children].findIndex((item) => item.contains(document.activeElement));
   const column = row < 0 ? 0 : [...list.children[row].querySelectorAll("button")].indexOf(document.activeElement);
-  pictures.splice(place, 0, { ...picture, shown: pictures.filter(({ shown }) => shown).length < mostShown });
+  pictures.splice(place, 0, { ...picture, shown: always || pictures.filter(({ shown }) => shown).length < mostShown });
   if (place === 0 && !ownColour) showColours();
   showPictures(row < 0 ? undefined : [row >= place ? row + 1 : row, column]);
   refresh();
@@ -454,7 +501,32 @@ function sayFound(left, missed) {
   status.textContent = left
     ? `Found a ${project.kind}. Opening its pictures, ${left} to go…`
     : `Found a ${project.kind}${count}. ${missed ? `${missed} could not be opened, so add ${missed === 1 ? "it" : "them"} yourself if needed.` : "Everything can be edited."}`;
+  if (project.leftOut) status.textContent += " Private files such as .env were left out and never opened.";
 }
+
+/** Pictures the project's website, so its cover scrolls through the real thing. */
+async function addSite(address, order) {
+  const turn = reading;
+  const say = (words) => { if (turn === reading) status.textContent = words; };
+  $("#from-site").disabled = true;
+  say("Taking a picture of the whole website. You can carry on meanwhile…");
+  try {
+    const picture = await openPicture({ open: () => pictureSite(address), alt: `The ${field.title.value.trim()} website` });
+    if (turn !== reading) return;
+    if (!picture) throw new Error("failed");
+    field.laptop.checked = true;
+    placePicture({ ...picture, desktop: true, site: true, order }, true);
+    say("The cover now scrolls through the website.");
+  } catch {
+    say(pictures.length ? "The website could not be pictured just now, so the cover scrolls through the project's own pictures." : "The website could not be pictured just now, so the cover scrolls through the project's own words.");
+  } finally {
+    if (turn === reading) noteLive();
+  }
+}
+$("#from-site").addEventListener("click", () => {
+  pictures = pictures.filter(({ site }) => !site);
+  void addSite(safeUrl(field.site.value), Math.min(0, ...pictures.map(({ order }) => order)) - 1);
+});
 
 let reading = 0;
 async function start(read, words) {
@@ -501,6 +573,9 @@ async function start(read, words) {
     fit();
     sayFound(left, missed);
     startStatus.textContent = "";
+    // The address of a public project is public too. A folder's is only used when its owner asks.
+    const long = pictures.some((picture) => picture.desktop);
+    if (found.public && !long && found.kind !== "phone app" && canPicture(safeUrl(found.site))) void addSite(safeUrl(found.site), -1);
     await show();
     // On a phone this would bring up the keyboard and hide the preview.
     if (matchMedia("(hover: hover)").matches) field.title.focus({ preventScroll: true });
@@ -555,6 +630,7 @@ async function addPictures(files) {
   status.textContent = [added.length && `${added.length} ${added.length === 1 ? "picture" : "pictures"} added.`, failed && `${failed} could not be opened. Try PNG, JPG or WebP.`].filter(Boolean).join(" ");
   showPictures();
   if (first && !ownColour) showColours();
+  if (added.some(({ desktop }) => desktop)) field.laptop.checked = true;
   refresh();
 }
 $("#files").addEventListener("change", async ({ target }) => {
@@ -573,7 +649,10 @@ panel.addEventListener("input", (event) => {
     else if (id) void dropRecent(id);
     return;
   }
-  autoScroll.stop();
+  if (event.target.name === "scrolls") {
+    ownScroll = true;
+    if (event.target.checked) autoScroll.restart();
+  } else autoScroll.stop();
   if (event.target.name === "colour" || event.target.closest("#picker")) ownColour = true;
   if (event.target.name === "kind") showPictures();
   if (["site", "live"].includes(event.target.name)) noteLive();
@@ -608,12 +687,24 @@ function save(file, ending) {
   setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
 }
 $("#download-cover").addEventListener("click", async () => {
-  const canvas = await drawCover(current());
+  const canvas = await drawCover(await withRoll(current()));
   save(await new Promise((done) => canvas.toBlob(done, "image/png")), "-cover.png");
   status.textContent = "Cover downloaded.";
 });
+$("#film-cover").addEventListener("click", async ({ target }) => {
+  target.disabled = filming = true;
+  status.textContent = "Filming the cover. Keep this tab open for about 12 seconds…";
+  try {
+    const { file, ending } = await filmCover(await openCover(await withRoll(current())));
+    save(file, `-cover${ending}`);
+    status.textContent = "Moving cover downloaded. Use it where a site takes a video.";
+  } catch {
+    status.textContent = "This browser could not film the cover. Try Chrome or Edge, or download the still one.";
+  }
+  target.disabled = filming = false;
+});
 $("#download").addEventListener("click", async () => {
-  save(new Blob([buildPage(await dressed(), await typeface, { scroll: field.scrolls.checked })], { type: "text/html" }), "-preview.html");
+  save(new Blob([buildPage(await dressed(), await typeface, { scroll: field.scrolls.checked, finished: true })], { type: "text/html" }), "-preview.html");
   status.textContent = "Downloaded. Open the file to see the finished page.";
 });
 
@@ -625,7 +716,7 @@ async function copy(text, said) {
     status.textContent = "The browser did not allow copying. Allow the clipboard for this page and try again.";
   }
 }
-const pictureNote = () => (current().pictures.length ? ` Save the picture too, and keep it as ${fileName()}.webp.` : "");
+const pictureNote = () => (current().pictures.length || field.laptop.checked ? ` Save the picture too, and keep it as ${fileName()}.webp.` : "");
 $("#copy-embed").addEventListener("click", () => {
   const code = embedCode($("#embed-address").value.trim(), field.title.value);
   if (code) return copy(code, "Embed code copied. Paste it into each site.");

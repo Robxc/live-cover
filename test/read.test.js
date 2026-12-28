@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { fromList } from "../studio/folder.js";
+import { canPicture } from "../studio/site.js";
 import { test } from "node:test";
 import { compose, countLanguages, iconIn, kindOf, parseRepo, picturesIn, pickManifests, plain, readReadme, shareLanguages, storeLink, tidyName, toolsOf } from "../studio/read.js";
 
@@ -107,4 +109,22 @@ test("an app with almost nothing written about it still gets a page", () => {
   assert.equal(page.title, "QR Attendance");
   assert.equal(page.tagline, "");
   assert.equal(page.kind, "phone app");
+});
+
+test("private files in a folder are never opened, not even to look at", async () => {
+  const opened = [];
+  const file = (path, text) => ({ webkitRelativePath: `shop/${path}`, name: path.split("/").pop(), lastModified: 0, get size() { opened.push(path); return text.length; }, async text() { opened.push(path); return text; } });
+  const secrets = [".env", ".env.local", "backend/.env.production", "prod.env", "certs/site.key", "id_rsa", "config/credentials.json", "service-account.json", "backup.sql", "storage/logs/laravel.log", ".npmrc", ".aws/config"];
+  const found = await fromList([file("README.md", "# Shop\n\nSells good coffee beans to people in the city.\n\n![Key](.env)"), file("index.html", "<title>Shop</title>"), ...secrets.map((path) => file(path, "PASSWORD=hunter2"))]);
+  assert.deepEqual(opened.filter((path) => secrets.includes(path)), []);
+  assert.equal(found.leftOut, true);
+  assert.equal(found.title, "Shop");
+  assert.doesNotMatch(JSON.stringify(found), /hunter2/);
+  assert.deepEqual(found.pictures, []);
+  assert.equal((await fromList([file("README.md", "# Shop")])).leftOut, false);
+});
+
+test("only public websites are pictured", () => {
+  for (const good of ["https://example.com/", "http://shop.co.uk/a"]) assert.equal(canPicture(good), true, good);
+  for (const bad of ["", "http://localhost/", "http://localhost:3000/", "http://192.168.1.4/", "http://[::1]/", "http://nas.local/", "https://me:pass@example.com/", "https://example.com:8443/", "ftp://example.com/"]) assert.equal(canPicture(bad), false, bad);
 });

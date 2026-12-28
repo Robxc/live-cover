@@ -9,6 +9,15 @@ Keeps the previews that creators choose to show to everyone. One Cloudflare Page
 3. In the project's **Settings > Bindings**, add the D1 database with the variable name `DB`. Then upload the folder again, because the binding only works after a new upload.
 4. Put the project's address in `base` in [`studio/shared.js`](../studio/shared.js). To run the tool on another site, add that site to `origins` in `worker.js`.
 
+## The website pictures
+
+[`pictures.js`](pictures.js) pictures a public website from top to bottom with [Cloudflare's browser](https://developers.cloudflare.com/browser-run/). It is a separate Worker, `project-previewer-pictures`, and keeps nothing.
+
+1. In this folder, run `npx wrangler deploy` and sign in.
+2. Put the Worker's address in `own` in [`studio/site.js`](../studio/site.js). Until then the tool uses Microlink.
+
+The free plan gives 10 minutes of browser time a day and one picture every 10 seconds, for everyone together. Past that it stops until the next day, and nothing is charged. The tool then falls back to screenshots or words.
+
 ## Look after it
 
 - **Space:** 60 previews on the list and 20 hidden ones are kept, about 7 MB at most. Older ones are removed automatically.

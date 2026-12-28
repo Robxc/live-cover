@@ -87,7 +87,10 @@ export function readReadme(source) {
 }
 
 const skipped = /(^|\/)(node_modules|vendor|\.git|\.next|\.dart_tool|\.gradle|\.idea|\.venv|venv|__pycache__|Pods|target|coverage)(\/|$)/;
-export const isSkipped = (path) => skipped.test(path);
+/** Files that can hold passwords, keys or people's data. They are dropped before anything is opened. */
+const secret = /(^|\/)(\.env[^/]*|[^/]*\.env|\.(npmrc|netrc|pypirc|htpasswd|git-credentials|pgpass)|id_(rsa|dsa|ecdsa|ed25519)[^/]*|(service[-_]?account|credentials?|secrets?|google-services)[^/]*\.(json|ya?ml|toml|txt|ini|xml|php)|[^/]+\.(pem|key|p12|pfx|jks|keystore|ppk|sql|sqlite3?|db|dump|log|bak)|\.(aws|ssh|gnupg|vercel|netlify)(\/.*)?)$/i;
+export const isPrivate = (path) => secret.test(path);
+export const isSkipped = (path) => skipped.test(path) || isPrivate(path);
 
 /** The files worth opening. Everything else, secrets above all, is left alone. */
 const manifests = {

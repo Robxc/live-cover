@@ -1,4 +1,5 @@
 import { openImage, scene } from "./device.js";
+import { glide, glideLength } from "./glide.js";
 import { textOn } from "./theme.js";
 
 export const coverSize = { width: 1600, height: 1000 };
@@ -30,7 +31,10 @@ const grounds = {
  * Draws a cover picture for a portfolio card: the name, then the project's own screens.
  * A project with no pictures gets its name and description, large.
  */
-export async function drawCover(project) {
+export const drawCover = async (project) => (await openCover(project)).canvas;
+
+/** The same cover, with `paint` to redraw it as its screens move. It has none when nothing moves. */
+export async function openCover(project) {
   const { title, tagline, icon, look, accent } = project;
   const [shown] = await Promise.all([scene(project), document.fonts.load("850 100px Archivo")]);
   const canvas = Object.assign(document.createElement("canvas"), coverSize);
@@ -87,14 +91,13 @@ export async function drawCover(project) {
   }
 
   const top = Math.max(y + 64, 280);
-  if (!shown) return canvas;
+  if (!shown) return { canvas };
   const image = shown.canvas;
   const [w, h] = [image.naturalWidth ?? image.width, image.naturalHeight ?? image.height];
   if (shown.kind !== "picture") {
     // Devices run off the bottom edge, with their screens in full view.
-    const wide = shown.kind === "laptop" ? 1230 : Math.min(1500, w * 0.72);
-    ctx.drawImage(image, (1600 - wide) / 2, top - 40, wide, (wide * h) / w);
-    return canvas;
+    const wide = shown.kind === "laptop" ? 1230 : Math.min(1500, w * 0.9);
+    return moved(canvas, shown, () => ctx.drawImage(image, (1600 - wide) / 2, top - 40, wide, (wide * h) / w));
   }
   // A small picture is kept near its own size, so it stays sharp.
   const wide = Math.min(1400, w * 1.6);
@@ -115,6 +118,59 @@ export async function drawCover(project) {
   ctx.restore();
   shape();
   ctx.clip();
-  ctx.drawImage(image, x, at, wide, high);
-  return canvas;
+  return moved(canvas, shown, () => ctx.drawImage(image, x, at, wide, high));
+}
+
+function moved(canvas, shown, lay) {
+  if (!shown.paint) {
+    lay();
+    return { canvas };
+  }
+  const ctx = canvas.getContext("2d");
+  const under = Object.assign(document.createElement("canvas"), coverSize);
+  under.getContext("2d").drawImage(canvas, 0, 0);
+  const paint = (share) => {
+    shown.paint(share);
+    ctx.drawImage(under, 0, 0);
+    lay();
+  };
+  paint(0);
+  return { canvas, paint };
+}
+
+/** Films one round of a moving cover, in real time. */
+export async function filmCover(cover) {
+  const types = ["video/mp4;codecs=avc1.640028", "video/webm;codecs=vp9", "video/webm", "video/mp4"].filter((name) => MediaRecorder.isTypeSupported(name));
+  for (const type of types) {
+    const film = await record(cover, type).catch(() => null);
+    if (film) return film;
+  }
+  throw new Error("This browser cannot film");
+}
+
+async function record({ canvas, paint }, type) {
+  const recorder = new MediaRecorder(canvas.captureStream(30), { mimeType: type, videoBitsPerSecond: 5_000_000 });
+  const parts = [];
+  recorder.addEventListener("dataavailable", ({ data }) => data.size && parts.push(data));
+  const finished = new Promise((done, fail) => {
+    recorder.addEventListener("stop", done);
+    recorder.addEventListener("error", ({ error }) => fail(error));
+  });
+  paint(0);
+  recorder.start(500);
+  const began = performance.now();
+  await new Promise((done) => {
+    const step = () => {
+      const seconds = (performance.now() - began) / 1000;
+      if (seconds >= glideLength) return done();
+      paint(glide(seconds));
+      requestAnimationFrame(step);
+    };
+    step();
+  });
+  recorder.stop();
+  await finished;
+  // Some browsers say they can film in a format, then give nothing back.
+  if (parts.reduce((sum, { size }) => sum + size, 0) < 10_000) return null;
+  return { file: new Blob(parts, { type: type.split(";")[0] }), ending: type.startsWith("video/mp4") ? ".mp4" : ".webm" };
 }

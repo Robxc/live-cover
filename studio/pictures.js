@@ -7,14 +7,16 @@ export async function preparePicture(blob, longest = 1600) {
     await image.decode();
     const width = image.naturalWidth || 1200;
     const height = image.naturalHeight || 800;
-    const scale = Math.min(1, longest / Math.max(width, height));
+    // A picture of a whole page keeps its width, so its words stay sharp while it moves.
+    const long = height / width > 2.4;
+    const scale = long ? Math.min(1, 1280 / width, 12000 / height) : Math.min(1, longest / Math.max(width, height));
     const canvas = document.createElement("canvas");
     canvas.width = Math.max(1, Math.round(width * scale));
     canvas.height = Math.max(1, Math.round(height * scale));
     const ctx = canvas.getContext("2d");
     ctx.imageSmoothingQuality = "high";
     ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-    return { src: canvas.toDataURL("image/webp", 0.86), width: canvas.width, height: canvas.height, original: width, cutout: cutOut(ctx, canvas), colours: strongest(canvas) };
+    return { src: canvas.toDataURL("image/webp", 0.86), width: canvas.width, height: canvas.height, original: width, desktop: long && width >= 1280, cutout: cutOut(ctx, canvas), colours: strongest(canvas) };
   } finally {
     URL.revokeObjectURL(address);
   }

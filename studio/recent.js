@@ -37,7 +37,7 @@ export const dropRecent = async (id) => wait((await store("readwrite")).delete(i
 /** What can be stored: the pictures themselves, without functions or the finished mockups. */
 export const plain = (picture) => {
   if (!picture) return null;
-  const { mounts, mounted, open: _, ...rest } = picture;
+  const { mounts, mounted, moves, moving, open: _, ...rest } = picture;
   return rest;
 };
 

@@ -4,21 +4,21 @@
 
 ![Covers made with the Project Previewer: Fornax Suites on a laptop, Cabra Malawi on three phones, and the Mockup Maker on a laptop](samples/preview.webp)
 
-Makes a preview page of your website or app that you can use in a portfolio or project gallery. Start from a GitHub link or a project folder, and download a page, a cover picture, or a section for a website you already have. Free, with no account. Folders are never uploaded, and no project code is run.
+Makes a cover of your website or app that scrolls by itself, for a portfolio or project gallery. Start from a GitHub link or a project folder, and download a page, a cover as a picture or video, or a section for a website you already have. Free, with no account. Folders are never uploaded, and no project code is run.
 
 ## What is a project preview?
 
-A project preview is an interactive cover for your website or app. It scrolls by itself, taking visitors through the name, what it does, and pictures of it on a laptop or phones.
+A project preview is an interactive cover for your website or app. Your project sits on a laptop or phones, and the screen scrolls through it by itself, from the top down, then starts again.
 
-Visitors can take over at any time. They can scroll it themselves, open the links, and use the real website inside the preview if you turn that on and the site allows it.
+Visitors can take over at any time. They can pause it, scroll the page, open the links, and use the real website inside the preview if you turn that on and the site allows it.
 
-It can be a page of its own, or sit inside a portfolio or project gallery. For places that only take an image, you can also download a still cover.
+It can be a page of its own, or sit inside a portfolio or project gallery. The same scrolling cover also comes as a short video, and as a still picture for places that only take an image.
 
 ## Why does your project need one?
 
 Many good projects are passed over because people can't tell what they are. A page of code or a bare link doesn't show much, and not everyone will install an app or read a long README to find out.
 
-- **People see what you built straight away.** It moves through your project for them, so they don't need to run it, sign up or read code.
+- **People see what you built straight away.** The screen scrolls through your project for them, so they don't need to run it, sign up or read code.
 - **Everyone can follow it.** Clients and employers who don't write code can still understand your work.
 - **Work that is hard to share can still be shown.** Phone apps, private projects and unfinished ideas can be shown through screenshots, without giving out the code.
 - **Your projects look like they belong together.** Each one gets the same care, so your portfolio is easier to look through.
@@ -34,7 +34,7 @@ Only need a picture of a design on a laptop, poster, mug or sign? Use the [Mocku
 
 1. **Choose a project.** Paste a public GitHub link. For a private project, choose its folder.
 2. **Check what it found.** Change the words, pictures, links and colour until they are right.
-3. **Pick what to make.** Switch between a page, a cover and a section above the preview. The page scrolls by itself so you can see all of it. Scroll it yourself, or press **Pause scroll**, to stop it.
+3. **Pick what to make.** Switch between a page, a cover and a section above the preview. The laptop or phone screens scroll by themselves. Press **Pause scroll** to stop them.
 4. **Take it with you.** Download the page or cover, or copy the section's code.
 
 Not sure what to expect? Open a sample from Robert's portfolio: [Fornax Suites](https://robxc.github.io/project-previewer/?sample=fornax-suites), [Cabra Malawi](https://robxc.github.io/project-previewer/?sample=cabra-malawi) or the [Mockup Maker](https://robxc.github.io/project-previewer/?sample=mockup-maker).
@@ -45,9 +45,19 @@ To link straight to a preview, add the project to the address: `?project=name/pr
 
 | | What it is | Where it goes |
 | --- | --- | --- |
-| **Page** | The interactive preview that scrolls by itself, as one HTML file with its pictures and typeface inside | Name it `index.html` and put it on any web host, such as GitHub Pages |
-| **Cover** | A still picture, 1600 × 1000 PNG | A portfolio card or a post |
-| **Section** | HTML, or a React component, in three layouts | A website you already have |
+| **Page** | The interactive cover with its scrolling screens, then the details, as one HTML file with its pictures and typeface inside | Name it `index.html` and put it on any web host, such as GitHub Pages |
+| **Cover** | A 12-second video that scrolls, or a still PNG, both 1600 × 1000 | A portfolio card or a post |
+| **Section** | HTML, or a React component, in three layouts. Its picture is still | A website you already have |
+
+### Where the scroll comes from
+
+Every project gets a scrolling cover, and you don't have to prepare anything. The tool uses the first of these it finds:
+
+1. **The website.** For a public GitHub project with a website, it takes a picture of the whole site from top to bottom. For a folder, press **Picture my website**.
+2. **Screenshots.** The project's pictures are joined into one scroll. A full-page screenshot you add works best.
+3. **The project's own words.** With no pictures at all, its name, features and tools are laid out as pages.
+
+An app or a private site can't be opened by the tool, so those use screenshots or words. Turn the scroll off under **Pictures**.
 
 ### Update once, everywhere
 
@@ -96,9 +106,10 @@ Whoever shared a preview can update it or take it down from the same browser. Vi
 - An app cannot run inside a web page, so apps are shown through their screenshots.
 - A website can be shown live inside the page, but some sites do not allow it.
 - GitHub lets each visitor look up about 15 projects an hour. Folders have no limit.
-- From a folder, only the README, a few description files such as `package.json`, and pictures are opened. Files such as `.env` are never opened.
-- The downloaded page scrolls by itself, with a pause button, and stops when someone scrolls it. It stays still for people who ask their device for less motion. Turn it off under **Links**.
-- That scroll is the only script the page allows, so nothing written in a project can run.
+- From a folder, only the README, a few description files such as `package.json`, and pictures are opened. Files that can hold secrets, such as `.env`, keys, logs and database copies, are dropped first and never opened.
+- To picture a website, only its public address is sent, without anything after a `?`. It goes to [Microlink](https://microlink.io), a free service with a small limit for each visitor. Our own replacement is in [`cloudflare/pictures.js`](cloudflare/pictures.js).
+- Everything that moves has a pause button, and stays still for people who ask their device for less motion. To make the whole page scroll too, tick **Scroll the whole page by itself** under **Links**.
+- Pages allow one script, for that movement, so nothing written in a project can run.
 
 ## Mockups made in Blender
 

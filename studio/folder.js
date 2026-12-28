@@ -1,5 +1,5 @@
 import { inside, merge, ReadError } from "./github.js";
-import { compose, countLanguages, iconIn, isSkipped, pickManifests, picturesIn } from "./read.js";
+import { compose, countLanguages, iconIn, isPrivate, isSkipped, pickManifests, picturesIn } from "./read.js";
 
 const most = 6000;
 
@@ -7,6 +7,7 @@ const most = 6000;
 async function walkHandle(folder, path = "", found = []) {
   for await (const [name, entry] of folder.entries()) {
     const full = path + name;
+    if (isPrivate(full)) found.leftOut = true;
     if (isSkipped(full) || found.length >= most) continue;
     if (entry.kind === "directory") await walkHandle(entry, `${full}/`, found);
     else found.push({ path: full, get: () => entry.getFile() });
@@ -19,6 +20,7 @@ async function walkEntry(folder, path = "", found = []) {
   for (let batch; (batch = await new Promise((done, fail) => reader.readEntries(done, fail))).length; )
     for (const entry of batch) {
       const full = path + entry.name;
+      if (isPrivate(full)) found.leftOut = true;
       if (isSkipped(full) || found.length >= most) continue;
       if (entry.isDirectory) await walkEntry(entry, `${full}/`, found);
       else found.push({ path: full, get: () => new Promise((done, fail) => entry.file(done, fail)) });
@@ -32,7 +34,9 @@ export const fromEntry = async (entry) => read(entry.name, await walkEntry(entry
 /** For browsers without a folder dialog: the files of an `<input webkitdirectory>`. */
 export function fromList(files) {
   const list = [...files].map((file) => ({ path: file.webkitRelativePath.split("/").slice(1).join("/"), get: async () => file }));
-  return read(files[0]?.webkitRelativePath.split("/")[0] ?? "Project", list.filter(({ path }) => !isSkipped(path)).slice(0, most));
+  const kept = list.filter(({ path }) => !isSkipped(path)).slice(0, most);
+  kept.leftOut = list.some(({ path }) => isPrivate(path));
+  return read(files[0]?.webkitRelativePath.split("/")[0] ?? "Project", kept);
 }
 
 /** Reads a folder on this device. Only its description files and pictures are opened. */
@@ -56,5 +60,5 @@ async function read(name, entries) {
   const folder = wanted.readme?.split("/").slice(0, -1).join("/") ?? "";
   const fromReadme = found.pictures.filter(({ src }) => !/^https?:/i.test(src)).map(({ src, alt }) => ({ key: inside(folder, src), alt, open: open(inside(folder, src)) }));
   const icon = iconIn(list);
-  return { ...found, pictures: merge(fromReadme, picturesIn(list), open), icon: icon && { open: open(icon.path) } };
+  return { ...found, leftOut: Boolean(entries.leftOut), pictures: merge(fromReadme, picturesIn(list), open), icon: icon && { open: open(icon.path) } };
 }

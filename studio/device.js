@@ -1,5 +1,7 @@
 // Puts a picture on the screen of a laptop or phone that was modelled and lit in Blender.
 
+import { travel } from "./glide.js";
+
 const folder = new URL("../devices/", import.meta.url);
 
 /** The phones to use, so a group turns inwards. */
@@ -18,16 +20,37 @@ export function fitScreen(shape, screen) {
   return { x: 0, y: (1 - height) / 2, width: 1, height };
 }
 
-/** The 3×3 sum that turns a place in the photo into a place on the screen, from 0 to 1. */
-export function flatten([[ax, ay], [bx, by], [cx, cy], [dx, dy]]) {
+/** The sums that turn a place on the screen, from 0 to 1, into a place in the photo. */
+function tilt([[ax, ay], [bx, by], [cx, cy], [dx, dy]]) {
   const px = ax - bx + cx - dx;
   const py = ay - by + cy - dy;
   const ex = bx - cx, ey = by - cy, fx = dx - cx, fy = dy - cy;
   const under = ex * fy - fx * ey;
   const g = (px * fy - fx * py) / under;
   const h = (ex * py - px * ey) / under;
-  const [a, b, c, d, e, f] = [bx - ax + g * bx, dx - ax + h * dx, ax, by - ay + g * by, dy - ay + h * dy, ay];
+  return [bx - ax + g * bx, dx - ax + h * dx, ax, by - ay + g * by, dy - ay + h * dy, ay, g, h];
+}
+
+/** The 3×3 sum that turns a place in the photo into a place on the screen, from 0 to 1. */
+export function flatten(corners) {
+  const [a, b, c, d, e, f, g, h] = tilt(corners);
   return [e - f * h, c * h - b, b * f - c * e, f * g - d, a - c * g, c * d - a * f, d * h - e * g, b * g - a * h, a * e - b * d];
+}
+
+/**
+ * The style that lays a flat box over the screen at any size. Only its lengths depend on the
+ * size, and those are shares of the photo's width.
+ */
+export function layOver({ width, ratio, corners, round = 0 }) {
+  const [a, b, c, d, e, f, g, h] = tilt(corners.map(([x, y]) => [x / width, y / width]));
+  const wide = Math.max(corners[1][0] - corners[0][0], corners[2][0] - corners[3][0]) / width;
+  const high = wide / ratio;
+  const deep = 2;
+  const [gx, hy] = [g / wide, h / high];
+  const n = (value) => Number(value.toFixed(5));
+  const cqw = (value) => `${n(value * 100)}cqw`;
+  const flat = [a / wide - c * gx, d / wide - f * gx, -deep * gx, 0, b / high - c * hy, e / high - f * hy, -deep * hy, 0, 0, 0, 1, 0, 0, 0, 0, 1].map(n);
+  return `width:${cqw(wide)};height:${cqw(high)};border-radius:${cqw(round * wide)};transform:translate(${cqw(c)},${cqw(f)}) perspective(${cqw(deep)}) matrix3d(${flat})`;
 }
 
 const toLight = Float32Array.from({ length: 256 }, (_, i) => (i / 255 <= 0.04045 ? i / 255 / 12.92 : ((i / 255 + 0.055) / 1.055) ** 2.4));
@@ -53,7 +76,7 @@ function openDevice(name) {
       const list = await fetch(new URL("devices.json", folder)).then((response) => response.json());
       const spec = list[name];
       const [photo, screen] = await Promise.all([openImage(new URL(`${name}.webp`, folder).href), openImage(new URL(`${name}-screen.webp`, folder).href)]);
-      return { ...spec, photo: pixels(photo, spec.width, spec.height), screen: pixels(screen, spec.width, spec.height).data };
+      return { ...spec, round: name === "laptop" ? 0 : 0.118, photo: pixels(photo, spec.width, spec.height), screen: pixels(screen, spec.width, spec.height).data };
     };
     // A failed load is forgotten, so it can be tried again.
     opened.set(name, load().catch((error) => { opened.delete(name); throw error; }));
@@ -116,24 +139,152 @@ export function mounted(picture, name) {
   return picture.mounts[name];
 }
 
-export const isTall = ({ width, height }) => height / width >= 1.6;
+/** A picture for a phone. A full-page picture of a website on a computer is tall too, but belongs on a laptop. */
+export const isTall = ({ width, height, desktop }) => !desktop && height / width >= 1.6;
+export const isLong = ({ width, height }) => height / width > 2.4;
 
-/** The project's lead picture on its device, or up to three phones side by side. Null with no pictures. */
-export async function scene({ pictures, laptop, phones }) {
+/** The device with a clear screen, to lie over a picture that moves. What the glass reflects stays on it. */
+const frames = new Map();
+function frameOf(name) {
+  if (!frames.has(name)) {
+    const cut = async () => {
+      const { width, height, photo, screen } = await openDevice(name);
+      const out = new ImageData(new Uint8ClampedArray(photo.data), width, height);
+      for (let at = 0; at < out.data.length; at += 4) if (screen[at]) out.data[at + 3] *= 1 - (0.95 * screen[at]) / 255;
+      const canvas = surface(width, height);
+      canvas.getContext("2d").putImageData(out, 0, 0);
+      return { canvas, src: canvas.toDataURL("image/webp", 0.88), width, height };
+    };
+    frames.set(name, cut().catch((error) => { frames.delete(name); throw error; }));
+  }
+  return frames.get(name);
+}
+
+/**
+ * A tall picture that moves through its screen, or null when it fits. With no device name it
+ * moves inside a plain box of the same shape.
+ */
+export async function moving(picture, name) {
+  const device = name && (await openDevice(name));
+  const phone = isTall(picture);
+  const ratio = device ? device.ratio : phone ? 0.46154 : 1.6;
+  const further = travel(picture.width / picture.height, ratio);
+  if (!further || picture.cutout) return null;
+  picture.moves ??= {};
+  picture.moves[name || "plain"] ??= (async () => {
+    const image = await openImage(picture.src);
+    const width = Math.min(phone ? 640 : 1280, picture.width);
+    const strip = surface(width, (width / ratio) * (1 + further));
+    const ctx = strip.getContext("2d");
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(image, 0, 0, width, (width * picture.height) / picture.width);
+    return { strip, src: strip.toDataURL("image/webp", 0.84), ratio, further, frame: device ? await frameOf(name) : null, style: device ? layOver(device) : "", device };
+  })();
+  return picture.moves[name || "plain"];
+}
+
+// Moving devices are drawn near the size a cover shows them, which keeps the movement smooth.
+const detail = 0.7;
+
+/** Draws a strip onto a tilted screen with the graphics card. Null where that is not possible. */
+let painter;
+function openPainter() {
+  const canvas = document.createElement("canvas");
+  const gl = canvas.getContext("webgl2", { premultipliedAlpha: true, antialias: false });
+  if (!gl) return null;
+  const program = gl.createProgram();
+  const add = (kind, code) => { const shader = gl.createShader(kind); gl.shaderSource(shader, code); gl.compileShader(shader); gl.attachShader(program, shader); };
+  add(gl.VERTEX_SHADER, "#version 300 es\nvoid main(){vec2 p=vec2(gl_VertexID%2,gl_VertexID/2);gl_Position=vec4(p*4.-1.,0,1);}");
+  add(gl.FRAGMENT_SHADER, `#version 300 es
+precision highp float;uniform mat3 flatten_;uniform vec4 look;uniform float high;uniform sampler2D strip;out vec4 o;
+void main(){vec3 q=flatten_*vec3(vec2(gl_FragCoord.x,high-gl_FragCoord.y)/${detail},1);vec2 p=q.xy/q.z;
+vec2 side=vec2(1.,1./look.w);vec2 away=max(abs((p-.5)*side)-side*.5+look.z,0.);
+vec3 c=texture(strip,clamp(vec2(p.x,(p.y+look.x)*look.y),0.,1.)).rgb;
+if(p.x<0.||p.x>1.||p.y<0.||p.y>1.||length(away)>look.z&&look.z>0.)discard;o=vec4(c,1);}`);
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
+  gl.useProgram(program);
+  const at = (name) => gl.getUniformLocation(program, name);
+  const [flat, look, high] = [at("flatten_"), at("look"), at("high")];
+  const textures = new WeakMap();
+  return ({ strip, further, device }, share) => {
+    if (gl.isContextLost()) return null;
+    const [width, height] = [Math.round(device.width * detail), Math.round(device.height * detail)];
+    if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
+    gl.viewport(0, 0, width, height);
+    if (!textures.has(strip)) {
+      const texture = gl.createTexture();
+      textures.set(strip, texture);
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, strip);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, side, gl.CLAMP_TO_EDGE);
+    }
+    gl.bindTexture(gl.TEXTURE_2D, textures.get(strip));
+    gl.uniformMatrix3fv(flat, true, flatten(device.corners));
+    gl.uniform4f(look, share * further, 1 / (1 + further), device.round, device.ratio);
+    gl.uniform1f(high, height);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    return canvas;
+  };
+}
+
+/** One picture of a scene: a canvas, and how to redraw it when it moves. */
+async function part(picture, name, glides) {
+  const move = glides ? await moving(picture, name) : null;
+  if (!move) return { canvas: name ? (await mounted(picture, name)).canvas : await openImage(picture.src) };
+  if (!name) {
+    const { strip, ratio, further } = move;
+    const canvas = surface(strip.width, strip.width / ratio);
+    const paint = (share) => canvas.getContext("2d").drawImage(strip, 0, -share * further * canvas.height);
+    paint(0);
+    return { canvas, paint };
+  }
+  painter ??= openPainter() ?? false;
+  if (!painter) return { canvas: (await mounted(picture, name)).canvas };
+  const canvas = surface(move.frame.width * detail, move.frame.height * detail);
+  const ctx = canvas.getContext("2d");
+  const frame = surface(canvas.width, canvas.height);
+  const cut = frame.getContext("2d");
+  cut.imageSmoothingQuality = "high";
+  cut.drawImage(move.frame.canvas, 0, 0, frame.width, frame.height);
+  const paint = (share) => {
+    const glass = painter(move, share);
+    if (!glass) return;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(glass, 0, 0);
+    ctx.drawImage(frame, 0, 0);
+  };
+  paint(0);
+  return { canvas, paint };
+}
+
+/** The project's lead picture on its device, or up to three phones side by side. Null with no pictures. `paint` is there when it moves. */
+export async function scene({ pictures, laptop, phones, glides }) {
   const lead = pictures[0];
   if (!lead) return null;
-  if (!isTall(lead)) return laptop ? { kind: "laptop", canvas: (await mounted(lead, "laptop")).canvas } : { kind: "picture", canvas: await openImage(lead.src) };
+  if (!isTall(lead)) return { kind: laptop ? "laptop" : "picture", ...(await part(lead, laptop && "laptop", glides)) };
   const shown = pictures.filter(isTall).slice(0, 3);
   const names = phonesFor(shown.length);
-  const parts = await Promise.all(shown.map((picture, index) => (phones && !picture.cutout ? mounted(picture, names[index]).then(({ canvas }) => canvas) : openImage(picture.src))));
-  const each = 800;
-  const step = 700;
-  const heights = parts.map((part) => ((part.naturalHeight ?? part.height) / (part.naturalWidth ?? part.width)) * each);
-  const drop = parts.length === 3 ? 90 : 0;
+  const parts = await Promise.all(shown.map((picture, index) => part(picture, phones && !picture.cutout && names[index], glides)));
+  const each = 640;
+  const step = 560;
+  const heights = parts.map(({ canvas: face }) => ((face.naturalHeight ?? face.height) / (face.naturalWidth ?? face.width)) * each);
+  const drop = parts.length === 3 ? 72 : 0;
   const canvas = surface(each + step * (parts.length - 1), Math.max(...heights) + drop);
   const ctx = canvas.getContext("2d");
   ctx.imageSmoothingQuality = "high";
-  // The middle phone goes on last, so it lies in front.
-  for (const index of parts.length === 3 ? [0, 2, 1] : parts.keys()) ctx.drawImage(parts[index], index * step, index === 1 ? drop : 0, each, heights[index]);
-  return { kind: "phones", canvas };
+  const lay = () => {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    // The middle phone goes on last, so it lies in front.
+    for (const index of parts.length === 3 ? [0, 2, 1] : parts.keys()) ctx.drawImage(parts[index].canvas, index * step, index === 1 ? drop : 0, each, heights[index]);
+  };
+  lay();
+  const paint = (share) => {
+    for (const { paint: draw } of parts) draw?.(share);
+    lay();
+  };
+  return { kind: "phones", canvas, paint: parts.some((one) => one.paint) ? paint : undefined };
 }

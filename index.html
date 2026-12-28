@@ -47,7 +47,7 @@ try {
   <div class="hero">
     <form id="find">
       <h2>Show your website or app in your portfolio</h2>
-      <p class="intro">Make a preview page of your project, with its pictures on a laptop or phones. Add it to your portfolio or project gallery. Start with a GitHub link or a project folder, then edit and download.</p>
+      <p class="intro">Get a cover that scrolls through your project by itself, on a laptop or phones. Add it to your portfolio or project gallery. Start with a GitHub link or a project folder, then edit and download.</p>
       <label for="address">GitHub link</label>
       <div class="ask">
         <input id="address" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github.com/name/project" aria-describedby="start-status">
@@ -97,7 +97,7 @@ try {
     <h2 id="makes-title">What you can make</h2>
     <dl>
       <div><dt>A page</dt><dd>One HTML file with its pictures inside. Name it index.html and put it on any web host.</dd></div>
-      <div><dt>A cover</dt><dd>A 1600 × 1000 picture for a portfolio card or a post. It works even when a project has no pictures.</dd></div>
+      <div><dt>A cover</dt><dd>A 1600 × 1000 picture for a portfolio card or a post, or a short video that scrolls through your site. It works even when a project has no pictures.</dd></div>
       <div><dt>A section</dt><dd>A designed block for a website you already have, in three layouts. Copy the HTML, or install it as a React component.</dd></div>
       <div><dt>From any project</dt><dd>Websites, phone and desktop apps, games, command-line tools and code libraries. Apps are shown through their screenshots, because they cannot run in a web page.</dd></div>
     </dl>
@@ -118,7 +118,7 @@ try {
       <label><input type="radio" name="device" value="cover"><span>Cover</span></label>
       <label><input type="radio" name="device" value="section"><span>Section</span></label>
     </fieldset>
-    <div class="view"><iframe id="preview" title="Preview website" sandbox="allow-same-origin allow-scripts allow-forms allow-popups"></iframe><img id="cover" alt="Cover picture" hidden><button id="scroll" class="button" type="button" hidden>Pause scroll</button></div>
+    <div class="view"><iframe id="preview" title="Preview website" sandbox="allow-same-origin allow-scripts allow-forms allow-popups"></iframe><canvas id="cover" width="1600" height="1000" role="img" aria-label="Cover" hidden></canvas><button id="scroll" class="button" type="button" hidden>Pause scroll</button></div>
     <p id="status" role="status"></p>
   </section>
 
@@ -170,6 +170,9 @@ try {
           <p id="picture-note"></p>
           <ul id="pictures"></ul>
           <label class="drop"><input id="files" type="file" accept="image/*" multiple><span>Add pictures</span><small>or drop them on this page</small></label>
+          <button id="from-site" class="button quiet" type="button" disabled>Picture my website</button>
+          <p>Uses the website under Links. Only its address is sent, to a free service called Microlink.</p>
+          <label class="check"><input name="glides" type="checkbox" checked> <span>Scroll the laptop or phone screens</span></label>
           <label class="check"><input name="laptop" type="checkbox"> <span>Show the main picture on a laptop</span></label>
           <label class="check"><input name="phones" type="checkbox"> <span>Show tall pictures on phones</span></label>
           <label class="check" id="icon-row"><input name="icon" type="checkbox"> <span>Show the app icon</span></label>
@@ -182,7 +185,7 @@ try {
           <label>Website <input name="site" type="text" inputmode="url" placeholder="example.com"></label>
           <label>App store or download <input name="store" type="text" inputmode="url"></label>
           <label>Code <input name="code" type="text" inputmode="url"></label>
-          <label class="check"><input name="scrolls" type="checkbox" checked> <span>Scroll the finished page by itself</span></label>
+          <label class="check"><input name="scrolls" type="checkbox" checked> <span>Scroll the whole page by itself</span></label>
           <label class="check"><input name="live" type="checkbox"> <span>Show the website inside the page</span></label>
           <p id="live-note"></p>
         </div>
@@ -214,8 +217,9 @@ try {
       </details>
     </div>
     <div class="download" data-for="cover">
-      <p>A 1600 × 1000 PNG for a portfolio card or a post.</p>
+      <p>A 1600 × 1000 picture for a portfolio card or a post. It also comes as a video that scrolls.</p>
       <button id="download-cover" class="button" type="button">Download cover</button>
+      <button id="film-cover" class="button quiet" type="button" hidden>Download moving cover</button>
     </div>
     <div class="download" data-for="section">
       <fieldset class="segments" aria-label="Section layout">

@@ -86,7 +86,7 @@ export async function readGitHub({ owner, repo }) {
   const icon = iconIn(list);
   // Some projects give their app store page as their website. One button is enough.
   if (found.site === found.store?.url) found.site = "";
-  return { ...found, pictures: merge(fromReadme, picturesIn(list), open), icon: icon && { open: open(icon.path) } };
+  return { ...found, public: true, pictures: merge(fromReadme, picturesIn(list), open), icon: icon && { open: open(icon.path) } };
 }
 
 /** Follows a README's relative address from the README's own folder. */
