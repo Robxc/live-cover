@@ -47,7 +47,7 @@ try {
   <div class="hero">
     <form id="find">
       <h2>Show your website or app in your portfolio</h2>
-      <p class="intro">Get a cover that scrolls through your project by itself, on a laptop or phones. Add it to your portfolio or project gallery. Start with a GitHub link, a live website or a project folder, then edit and download.</p>
+      <p class="intro">Get a cover that scrolls through your project by itself, on a laptop, phones, a vintage TV, a billboard and more. Add it to your portfolio or project gallery. Start with a GitHub link, a live website or a project folder, then edit and download.</p>
       <label for="address">GitHub or website link</label>
       <div class="ask">
         <input id="address" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github.com/name/project or yoursite.com" aria-describedby="start-status">
@@ -104,8 +104,9 @@ try {
   </section>
 
   <aside class="blender">
-    <h2>The laptop and phones are made in Blender</h2>
-    <p>They are 3D models, lit and rendered like product photos. More are coming. Want your own product or scene? You can ask for a custom Blender image, for a fee.</p>
+    <img src="samples/screens.webp" width="2173" height="560" alt="Projects on a vintage TV, a roll-up banner, a 1980s computer, a billboard, a dark laptop and a street screen" loading="lazy">
+    <h2>Every screen is made in Blender</h2>
+    <p>Laptops, phones, a tablet, a monitor, vintage screens, a street screen, a banner and a billboard. They are 3D models, lit and rendered like product photos. Want your own product or scene? You can ask for a custom Blender image, for a fee.</p>
     <a class="button quiet" href="https://robert-showcase.vercel.app/#contact">Ask for a custom image</a>
   </aside>
 </section>
@@ -126,6 +127,14 @@ try {
 
   <form id="panel" aria-label="Settings">
     <div class="settings">
+      <details id="screen-group" open>
+        <summary>Shown on</summary>
+        <div class="fields">
+          <fieldset aria-label="Shown on"><div id="screens"></div></fieldset>
+          <label class="check"><input name="glides" type="checkbox" checked> <span>Scroll the screen by itself</span></label>
+        </div>
+      </details>
+
       <details id="words-group" open>
         <summary>Words</summary>
         <div class="fields">
@@ -172,9 +181,6 @@ try {
           <label class="drop"><input id="files" type="file" accept="image/*" multiple><span>Add pictures</span><small>or drop them on this page</small></label>
           <button id="from-site" class="button quiet" type="button" disabled>Picture my website</button>
           <p>Uses the website under Links. Only its address is sent, and nothing is kept.</p>
-          <label class="check"><input name="glides" type="checkbox" checked> <span>Scroll the laptop or phone screens</span></label>
-          <label class="check"><input name="laptop" type="checkbox"> <span>Show the main picture on a laptop</span></label>
-          <label class="check"><input name="phones" type="checkbox"> <span>Show tall pictures on phones</span></label>
           <label class="check" id="icon-row"><input name="icon" type="checkbox"> <span>Show the app icon</span></label>
         </div>
       </details>

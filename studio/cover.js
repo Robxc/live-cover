@@ -96,7 +96,9 @@ export async function openCover(project) {
   const [w, h] = [image.naturalWidth ?? image.width, image.naturalHeight ?? image.height];
   if (shown.kind !== "picture") {
     // Devices run off the bottom edge, with their screens in full view.
-    const wide = shown.kind === "laptop" ? 1230 : Math.min(1500, w * 0.9);
+    const room = 1000 - (top - 40);
+    // Something that stands on the ground is shown whole.
+    const wide = shown.kind === "computer" ? Math.min(1230, (room - 40) / shown.low) : Math.min(1500, w * 0.9, shown.kind === "standing" ? (room * w) / h : Infinity);
     return moved(canvas, shown, () => ctx.drawImage(image, (1600 - wide) / 2, top - 40, wide, (wide * h) / w));
   }
   // A small picture is kept near its own size, so it stays sharp.

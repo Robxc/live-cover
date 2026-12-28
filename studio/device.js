@@ -4,8 +4,26 @@ import { travel } from "./glide.js";
 
 const folder = new URL("../devices/", import.meta.url);
 
-/** The phones to use, so a group turns inwards. */
-export const phonesFor = (count) => [["phone"], ["phone-left", "phone-right"]][count - 1] ?? ["phone-left", "phone", "phone-right"];
+/** Everything a project can be shown on. Upright ones suit phone screens. The rest suit computer screens. */
+export const screens = {
+  laptop: { label: "Laptop" },
+  "laptop-dark": { label: "Dark laptop" },
+  monitor: { label: "Monitor" },
+  tablet: { label: "Tablet" },
+  phone: { label: "Phone", upright: true },
+  slab: { label: "Android phone", upright: true },
+  "old-computer": { label: "1980s computer" },
+  "old-tv": { label: "1970s TV" },
+  billboard: { label: "Billboard" },
+  street: { label: "Street screen", upright: true },
+  banner: { label: "Roll-up banner", upright: true },
+};
+
+/** One name for each picture. Phones in a group turn inwards. */
+export function phonesFor(count, name = "phone") {
+  if (name !== "phone" && name !== "slab") return Array(count).fill(name);
+  return [[""], ["-left", "-right"]][count - 1]?.map((side) => name + side) ?? [`${name}-left`, name, `${name}-right`];
+}
 
 /**
  * How a picture sits on a screen, as shares of the screen. Close shapes fill it. Long pages show
@@ -76,7 +94,7 @@ function openDevice(name) {
       const list = await fetch(new URL("devices.json", folder)).then((response) => response.json());
       const spec = list[name];
       const [photo, screen] = await Promise.all([openImage(new URL(`${name}.webp`, folder).href), openImage(new URL(`${name}-screen.webp`, folder).href)]);
-      return { ...spec, round: name === "laptop" ? 0 : 0.118, photo: pixels(photo, spec.width, spec.height), screen: pixels(screen, spec.width, spec.height).data };
+      return { ...spec, photo: pixels(photo, spec.width, spec.height), screen: pixels(screen, spec.width, spec.height).data };
     };
     // A failed load is forgotten, so it can be tried again.
     opened.set(name, load().catch((error) => { opened.delete(name); throw error; }));
@@ -262,13 +280,18 @@ async function part(picture, name, glides) {
 }
 
 /** The project's lead picture on its device, or up to three phones side by side. Null with no pictures. `paint` is there when it moves. */
-export async function scene({ pictures, laptop, phones, glides }) {
+export async function scene({ pictures, wide, upright, glides }) {
   const lead = pictures[0];
   if (!lead) return null;
-  if (!isTall(lead)) return { kind: laptop ? "laptop" : "picture", ...(await part(lead, laptop && "laptop", glides)) };
+  if (!isTall(lead)) {
+    if (!wide) return { kind: "picture", ...(await part(lead, "", glides)) };
+    const { width, corners } = await openDevice(wide);
+    // How far down the screen ends, as a share of the width.
+    return { kind: "computer", low: Math.max(...corners.map(([, y]) => y)) / width, ...(await part(lead, wide, glides)) };
+  }
   const shown = pictures.filter(isTall).slice(0, 3);
-  const names = phonesFor(shown.length);
-  const parts = await Promise.all(shown.map((picture, index) => part(picture, phones && !picture.cutout && names[index], glides)));
+  const names = phonesFor(shown.length, upright);
+  const parts = await Promise.all(shown.map((picture, index) => part(picture, upright && !picture.cutout && names[index], glides)));
   const each = 640;
   const step = 560;
   const heights = parts.map(({ canvas: face }) => ((face.naturalHeight ?? face.height) / (face.naturalWidth ?? face.width)) * each);
@@ -286,5 +309,5 @@ export async function scene({ pictures, laptop, phones, glides }) {
     for (const { paint: draw } of parts) draw?.(share);
     lay();
   };
-  return { kind: "phones", canvas, paint: parts.some((one) => one.paint) ? paint : undefined };
+  return { kind: ["street", "banner"].includes(upright) ? "standing" : "phones", canvas, paint: parts.some((one) => one.paint) ? paint : undefined };
 }

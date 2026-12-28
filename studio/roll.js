@@ -124,7 +124,7 @@ async function join(pictures, project, kind) {
         ctx.drawImage(canvas, 0, 0, width, Math.round(high), 0, y, width, Math.round(high));
         y += Math.round(high);
       }
-      return { src: whole.toDataURL("image/webp", 0.88), width: whole.width, height: whole.height, desktop: kind === "laptop", cutout: false };
+      return { src: whole.toDataURL("image/webp", 0.88), width: whole.width, height: whole.height, desktop: kind === "laptop", cutout: false, mounts: {}, moves: {} };
     };
     // Words change with every letter typed, so only a few are remembered.
     if (kept.size > 11) kept.delete(kept.keys().next().value);
@@ -138,17 +138,18 @@ async function join(pictures, project, kind) {
  * and so is one that is cut out or not on a device.
  */
 export async function withRoll(project) {
-  const { pictures, laptop, phones, glides, title } = project;
-  if (!glides) return project;
+  const { pictures, wide: computer, upright, standing, glides, title } = project;
   const lead = pictures[0];
+  // Computer screens on something upright are always joined, because one alone would leave it nearly empty.
+  if (!glides && !(standing && lead && !isTall(lead))) return project;
   const tall = pictures.filter((picture) => isTall(picture) && !picture.cutout);
-  if (!lead) return laptop ? { ...project, pictures: [{ ...(await join([], project, "laptop")), alt: `${title}, page by page` }] } : project;
+  if (!lead) return computer || upright ? { ...project, pictures: [{ ...(await join([], project, standing ? "phone" : "laptop")), alt: `${title}, page by page` }] } : project;
   if (!isTall(lead)) {
-    if (!laptop || lead.cutout || travel(lead.width / lead.height, 1.6)) return project;
+    if (!(standing ? upright : computer) || lead.cutout || (!standing && travel(lead.width / lead.height, 1.6))) return project;
     const wide = pictures.filter((picture) => !isTall(picture) && !picture.cutout && picture.height / picture.width < 1.6);
-    return { ...project, pictures: [{ ...(await join(wide, project, "laptop")), alt: lead.alt }, ...pictures.slice(1)] };
+    return { ...project, pictures: [{ ...(await join(wide, project, "laptop")), alt: lead.alt, desktop: !standing }, ...pictures.slice(1)] };
   }
-  if (!phones) return project;
+  if (!upright) return project;
   const leads = pictures.filter(isTall).slice(0, 3);
   const flat = tall.filter((picture) => !travel(picture.width / picture.height, 0.46154));
   const rolled = new Map(

@@ -27,14 +27,14 @@ export function embedCode(address, title) {
 }
 
 const image = (picture, extra = "") => `<img src="${picture.src}" width="${picture.width}" height="${picture.height}" alt="${escape(picture.alt)}"${extra}>`;
-// "mounted" is the picture already on a Blender-made laptop or phone.
+// "mounted" is the picture already on a device made in Blender.
 const shot = (picture, extra) =>
   picture.moving ? movingShot(picture) :
-  picture.mounted ? image({ ...picture.mounted, alt: picture.alt }, ` class="device"${extra ?? ""}`) : image(picture, `${isTall(picture) ? ' class="tall"' : ""}${extra ?? ""}`);
+  picture.mounted ? image({ ...picture.mounted, alt: picture.alt }, ` class="device" style="--shape:${(picture.mounted.width / picture.mounted.height).toFixed(3)}"${extra ?? ""}`) : image(picture, `${isTall(picture) ? ' class="tall"' : ""}${extra ?? ""}`);
 
 // A tall picture moves behind the glass, and the device with a clear screen lies over it.
 const movingShot = ({ alt, moving: { src, width, height, ratio, further, frame, style }, ...picture }) =>
-  `<div class="moves${frame ? " device" : ""}${isTall(picture) ? " tall" : ""}" role="img" aria-label="${escape(alt)}" style="aspect-ratio:${frame ? `${frame.width}/${frame.height}` : ratio};--end:-${((further / (1 + further)) * 100).toFixed(3)}%"><div class="glass" style="${style || "inset:0;border-radius:inherit"}"><img src="${src}" width="${width}" height="${height}" alt=""></div>${frame ? `<img src="${frame.src}" width="${frame.width}" height="${frame.height}" alt="">` : ""}</div>`;
+  `<div class="moves${frame ? " device" : ""}${isTall(picture) ? " tall" : ""}" role="img" aria-label="${escape(alt)}" style="aspect-ratio:${frame ? `${frame.width}/${frame.height}` : ratio};${frame ? `--shape:${(frame.width / frame.height).toFixed(3)};` : ""}--end:-${((further / (1 + further)) * 100).toFixed(3)}%"><div class="glass" style="${style || "inset:0;border-radius:inherit"}"><img src="${src}" width="${width}" height="${height}" alt=""></div>${frame ? `<img src="${frame.src}" width="${frame.width}" height="${frame.height}" alt="">` : ""}</div>`;
 
 const looks = {
   colour: (accent) => ({ hero: accent, onHero: textOn(accent), paper: "#ffffff", text: "#16181a", soft: "#52595e", line: "#d9dddf", button: textOn(accent), onButton: accent }),
@@ -63,7 +63,7 @@ h1{max-width:14ch;font-size:clamp(2.4rem,${size}vw,6rem);font-weight:850;font-st
 .go a:first-child{border-color:${c.button};background:${c.button};color:${c.onButton}}.go a:hover{opacity:.84}
 .lead{position:relative}.lead::after{content:"";position:absolute;inset:auto 0 0;height:38%;background:${c.paper}}
 .lead .in{position:relative;z-index:1}.lead .in>*{width:100%;border-radius:12px;box-shadow:0 24px 60px rgb(0 0 0/.28)}
-.lead .in:not(.phones)>:not(.device){background:${c.paper}}.lead .in:not(.phones)>.device{width:min(100%,1040px);margin-inline:auto;border-radius:0;box-shadow:none}
+.lead .in:not(.phones)>:not(.device){background:${c.paper}}.lead .in:not(.phones)>.device{width:min(100%,1040px,var(--shape,2)*800px);margin-inline:auto;border-radius:0;box-shadow:none}
 .phones{display:flex;align-items:flex-start;justify-content:center;gap:0}.phones:has(>.tall:not(.device)){gap:clamp(14px,3vw,40px)}
 .phones>*,.lead .phones>*{flex:0 1 380px;width:33%;min-width:0;border-radius:0;box-shadow:none}.lead .phones>.tall:not(.device){flex-basis:290px;border-radius:18px;box-shadow:0 24px 60px rgb(0 0 0/.3)}
 .phones>:nth-child(2):not(:last-child){z-index:1;margin-top:clamp(20px,5vw,64px)}

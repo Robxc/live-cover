@@ -201,6 +201,9 @@ legend { margin-bottom: 8px; padding: 0; font-weight: 700; }
 .makes dt { font-size: 18px; font-weight: 750; }
 .makes dd { margin: 0; color: var(--soft); line-height: 1.5; }
 .blender { padding: clamp(24px, 4vw, 48px); border-radius: 16px; background: var(--panel-colour); }
+.blender img { display: block; width: 100%; height: auto; margin-bottom: 28px; }
+/* Small screens show the first few, large enough to see. */
+@media (max-width: 700px) { .blender img { height: 190px; object-fit: cover; object-position: 0 100%; } }
 .blender p { max-width: 64ch; margin: 12px 0 22px; line-height: 1.5; }
 .blender .button, .install .button { display: inline-flex; align-items: center; text-decoration: none; }
 @media (max-width: 900px) {
@@ -333,3 +336,14 @@ textarea { display: block; padding-block: 10px; resize: vertical; field-sizing: 
 @media (max-width: 400px) {
   .devices span { padding: 0 12px; }
 }
+
+/* What the project is shown on. */
+#screens { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; }
+.tile { position: relative; cursor: pointer; }
+.tile input { position: absolute; width: 1px; height: 1px; opacity: 0; scroll-margin-block: 24px 90px; }
+.tile span { display: grid; align-content: start; justify-items: center; gap: 6px; height: 100%; padding: 8px 6px 9px; border: 1px solid transparent; border-radius: 10px; background: var(--field); font-size: 0.8125rem; line-height: 1.2; text-align: center; }
+.tile img, .tile i { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: contain; }
+.tile i { width: 62%; aspect-ratio: 8 / 5; margin-block: 17%; border: 2px dashed var(--soft); border-radius: 5px; }
+.tile span:hover { border-color: var(--edge); }
+.tile :checked + span { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); font-weight: 700; }
+.tile :focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }

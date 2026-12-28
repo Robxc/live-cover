@@ -1,7 +1,7 @@
 import { createAutoScroll } from "./autoscroll.js";
 import { createPicker } from "./colour.js";
 import { drawCover, filmCover, openCover } from "./cover.js";
-import { isLong, isTall, mounted, moving, phonesFor, scene } from "./device.js";
+import { isLong, isTall, mounted, moving, phonesFor, scene, screens } from "./device.js";
 import { fromEntry, fromHandle, fromList } from "./folder.js";
 import { ReadError, readGitHub } from "./github.js";
 import { glide } from "./glide.js";
@@ -63,8 +63,7 @@ function current() {
     highlights: lines(field.highlights.value),
     pictures: pictures.filter(({ shown }) => shown),
     icon: field.icon.checked ? icon : null,
-    laptop: field.laptop.checked,
-    phones: field.phones.checked,
+    ...shownOn(),
     glides: field.glides.checked,
     tools: field.tools.value.split(",").map((tool) => tool.trim()).filter(Boolean),
     languages: field.languages.checked ? project.languages : [],
@@ -81,15 +80,36 @@ function current() {
   };
 }
 
+// What the project is shown on. It follows the first picture until the person chooses.
+let ownScreen = false;
+const isUpright = () => Boolean(screens[field.screen.value]?.upright);
+/** What computer pictures and phone pictures go on, and whether the choice stands upright. */
+function shownOn() {
+  const name = field.screen.value;
+  if (name === "plain") return { wide: "", upright: "", standing: false };
+  return isUpright() ? { wide: "laptop", upright: name, standing: true } : { wide: name, upright: "phone", standing: false };
+}
+const leader = () => pictures.find(({ shown }) => shown);
+function matchScreen() {
+  const lead = leader();
+  if (lead) lead.own ??= Boolean(lead.desktop);
+  const chosen = ownScreen && field.screen.value !== "plain";
+  // Without a choice, a picture keeps the shape it came with.
+  if (lead && !chosen) lead.desktop = lead.own;
+  if (!ownScreen) field.screen.value = lead?.cutout ? "plain" : lead && isTall(lead) ? "phone" : "laptop";
+  // A long picture can be shown either way, so it follows the choice.
+  else if (lead && chosen && lead.height / lead.width >= 1.6 && !lead.cutout) lead.desktop = !isUpright();
+}
+
 /** Puts the pictures on their devices, which the page needs before it is built. */
 async function dressed() {
   const now = { ...(await withRoll(current())) };
   const lead = now.pictures[0];
   const tall = now.pictures.filter(isTall);
-  const inLead = lead && isTall(lead) ? phonesFor(Math.min(3, tall.length)) : [];
+  const inLead = lead && isTall(lead) ? phonesFor(Math.min(3, tall.length), now.upright) : [];
   now.pictures = await Promise.all(
     now.pictures.map(async (picture) => {
-      const name = isTall(picture) ? now.phones && !picture.cutout && (inLead[tall.indexOf(picture)] ?? "phone") : (picture === lead || isLong(picture)) && now.laptop && "laptop";
+      const name = isTall(picture) ? now.upright && !picture.cutout && (inLead[tall.indexOf(picture)] ?? now.upright) : (picture === lead || isLong(picture)) && now.wide;
       const move = now.glides && (name || isLong(picture)) ? await moving(picture, name) : null;
       if (move) return { ...picture, moving: { ...move, width: move.strip.width, height: move.strip.height } };
       if (!name) return picture;
@@ -234,6 +254,8 @@ function showPictures(focus) {
     : /app|game/.test(field.kind.value)
       ? "No screenshots found. Add some from your phone or computer: they make the biggest difference."
       : "No pictures found. Add a screenshot to lead the page.";
+  matchScreen();
+  const lead = leader();
   $("#pictures").replaceChildren(
     ...pictures.map((picture, index) => {
       const name = picture.alt || `picture ${index + 1}`;
@@ -247,12 +269,12 @@ function showPictures(focus) {
           refresh();
         }),
       );
-      if (picture.height / picture.width >= 1.6 && !picture.cutout)
+      // The first picture follows the device chosen above.
+      if (picture !== lead && picture.height / picture.width >= 1.6 && !picture.cutout)
         item.append(
-          button(picture.desktop ? "Use a phone" : "Use a laptop", `Show ${name} on a ${picture.desktop ? "phone" : "laptop"}`, (event) => {
+          button(picture.desktop ? "As a phone" : "As a computer", `Show ${name} as a ${picture.desktop ? "phone" : "computer"} screen`, (event) => {
             const place = [...item.querySelectorAll("button")].indexOf(event.currentTarget);
-            picture.desktop = !picture.desktop;
-            if (picture.desktop) field.laptop.checked = true;
+            picture.own = picture.desktop = !picture.desktop;
             showPictures([index, place]);
             refresh();
           }),
@@ -301,10 +323,8 @@ function fill(found) {
   field.languages.disabled = !found.languages.length;
   $("#icon-row").hidden = !icon;
   field.icon.checked = Boolean(icon) && /app|game/.test(found.kind);
-  // Everything goes on a laptop or phone, so it can scroll. A cut-out picture has a shape of its own.
-  field.laptop.checked = !pictures[0]?.cutout;
   field.glides.checked = true;
-  field.phones.checked = true;
+  ownScreen = false;
   ownScroll = false;
   // GitHub's own pages allow being shown inside others. Most other sites have to be tried.
   field.live.checked = /^https:\/\/[\w-]+\.github\.io\//.test(found.site);
@@ -327,7 +347,7 @@ async function keep() {
   if (!id) return;
   const { title, accent } = current();
   const { pictures: _, icon: __, ...rest } = project;
-  const entry = { id, shareId, saved: Date.now(), title, kind: field.kind.value, accent, ownColour, ownScroll, project: structuredClone(rest), pictures: pictures.map(plain), icon: plain(icon), fields: readFields(panel.elements) };
+  const entry = { id, shareId, saved: Date.now(), title, kind: field.kind.value, accent, ownColour, ownScroll, ownScreen, project: structuredClone(rest), pictures: pictures.map(plain), icon: plain(icon), fields: readFields(panel.elements) };
   try {
     entry.cover = (await smallCover(960)).toDataURL("image/webp", 0.85);
     // It may have been turned off, or another project opened, while the cover was drawn.
@@ -464,6 +484,7 @@ function openRecent(entry) {
   }
   ownColour = entry.ownColour;
   ownScroll = entry.ownScroll ?? false;
+  ownScreen = entry.ownScreen ?? false;
   noteLive();
   showPictures();
   kept = entry.id;
@@ -515,7 +536,6 @@ async function addSite(address, order) {
     const picture = await openPicture({ open: async () => (await pictureSite(address)).picture, alt: `The ${field.title.value.trim()} website` });
     if (turn !== reading) return;
     if (!picture) throw new Error("failed");
-    field.laptop.checked = true;
     placePicture({ ...picture, desktop: true, site: true, order }, true);
     say("The cover now scrolls through the website.");
   } catch {
@@ -638,7 +658,6 @@ async function addPictures(files) {
   status.textContent = [added.length && `${added.length} ${added.length === 1 ? "picture" : "pictures"} added.`, failed && `${failed} could not be opened. Try PNG, JPG or WebP.`].filter(Boolean).join(" ");
   showPictures();
   if (first && !ownColour) showColours();
-  if (added.some(({ desktop }) => desktop)) field.laptop.checked = true;
   refresh();
 }
 $("#files").addEventListener("change", async ({ target }) => {
@@ -662,10 +681,15 @@ panel.addEventListener("input", (event) => {
     if (event.target.checked) autoScroll.restart();
   } else autoScroll.stop();
   if (event.target.name === "colour" || event.target.closest("#picker")) ownColour = true;
-  if (event.target.name === "kind") showPictures();
+  if (event.target.name === "screen") ownScreen = true;
+  if (["kind", "screen"].includes(event.target.name)) showPictures();
   if (["site", "live"].includes(event.target.name)) noteLive();
   refresh();
 });
+
+$("#screens").innerHTML = [...Object.entries(screens), ["plain", { label: "No device" }]]
+  .map(([name, { label }]) => `<label class="tile"><input type="radio" name="screen" value="${name}"><span>${name === "plain" ? "<i></i>" : `<img src="devices/thumb-${name}.webp" width="160" height="120" alt="">`}${label}</span></label>`)
+  .join("");
 
 const carriesFiles = (event) => event.dataTransfer?.types.includes("Files");
 addEventListener("dragover", (event) => {
@@ -724,7 +748,7 @@ async function copy(text, said) {
     status.textContent = "The browser did not allow copying. Allow the clipboard for this page and try again.";
   }
 }
-const pictureNote = () => (current().pictures.length || field.laptop.checked ? ` Save the picture too, and keep it as ${fileName()}.webp.` : "");
+const pictureNote = () => (current().pictures.length || field.screen.value !== "plain" ? ` Save the picture too, and keep it as ${fileName()}.webp.` : "");
 $("#copy-embed").addEventListener("click", () => {
   const code = embedCode($("#embed-address").value.trim(), field.title.value);
   if (code) return copy(code, "Embed code copied. Paste it into each site.");

@@ -8,7 +8,7 @@ Makes a cover of your website or app that scrolls by itself, for a portfolio or 
 
 ## What is a project preview?
 
-A project preview is an interactive cover for your website or app. Your project sits on a laptop or phones, and the screen scrolls through it by itself, from the top down, then starts again.
+A project preview is an interactive cover for your website or app. Your project sits on a laptop, phones, a vintage TV, a billboard or another screen, and it scrolls through the project by itself, from the top down, then starts again.
 
 Visitors can take over at any time. They can pause it, scroll the page, open the links, and use the real website inside the preview if you turn that on and the site allows it.
 
@@ -33,8 +33,8 @@ Only need a picture of a design on a laptop, poster, mug or sign? Use the [Mocku
 ## Use it
 
 1. **Choose a project.** Paste a public GitHub link, or the address of a live website. For a private project, choose its folder.
-2. **Check what it found.** Change the words, pictures, links and colour until they are right.
-3. **Pick what to make.** Switch between a page, a cover and a section above the preview. The laptop or phone screens scroll by themselves. Press **Pause scroll** to stop them.
+2. **Check what it found.** Change the words, pictures, links and colour until they are right. Under **Shown on**, pick the screen your project appears on.
+3. **Pick what to make.** Switch between a page, a cover and a section above the preview. The screens scroll by themselves. Press **Pause scroll** to stop them.
 4. **Take it with you.** Download the page or cover, or copy the section's code.
 
 Not sure what to expect? Open a sample from Robert's portfolio: [Fornax Suites](https://robxc.github.io/live-cover/?sample=fornax-suites), [Cabra Malawi](https://robxc.github.io/live-cover/?sample=cabra-malawi) or the [Mockup Maker](https://robxc.github.io/live-cover/?sample=mockup-maker).
@@ -57,7 +57,7 @@ Every project gets a scrolling cover, and you don't have to prepare anything. Th
 2. **Screenshots.** The project's pictures are joined into one scroll. A full-page screenshot you add works best.
 3. **The project's own words.** With no pictures at all, its name, features and tools are laid out as pages.
 
-An app or a private site can't be opened by the tool, so those use screenshots or words. Turn the scroll off under **Pictures**.
+An app or a private site can't be opened by the tool, so those use screenshots or words. Turn the scroll off under **Shown on**.
 
 ### Update once, everywhere
 
@@ -116,9 +116,21 @@ Whoever shared a preview can update it or take it down from the same browser. Vi
 
 ## Mockups made in Blender
 
-The laptop and phones are 3D models, lit and rendered in Blender with clear backgrounds and real shadows. The tool works out where the screen is in the render and adds your screenshot as light, so the glass still reflects a little.
+![Projects on a vintage TV, a roll-up banner, a 1980s computer, a billboard, a dark laptop and a street screen](samples/screens.webp)
 
-More are coming. Want your own product or scene? You can [ask for a custom Blender image](https://robert-showcase.vercel.app/#contact), for a fee.
+Every screen is a 3D model, lit and rendered in Blender with a clear background and a real shadow:
+
+| Computers | Phones | Vintage | Outdoors and events |
+| --- | --- | --- | --- |
+| Laptop | Phone | 1980s computer | Billboard |
+| Dark laptop | Android phone | 1970s TV | Street screen |
+| Monitor | | | Roll-up banner |
+| Tablet | | | |
+
+Phones, the street screen and the banner show up to three app screens side by side. Any website or app can go on any of them.
+ The tool works out where the screen is in the render and adds your screenshot as light, so the glass still reflects a little.
+
+Want your own product or scene? You can [ask for a custom Blender image](https://robert-showcase.vercel.app/#contact), for a fee.
 
 ## Run it yourself
 
