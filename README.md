@@ -8,13 +8,17 @@ Makes a preview page of your website or app that you can use in a portfolio or p
 
 ## What is a project preview?
 
-A project preview is a short, designed introduction to something you built. It shows the name, what it does, pictures of it on a laptop or phones, and links to try it or see the code. Think of it as the cover of a book: it helps people decide to look inside.
+A project preview is an interactive cover for your website or app. It scrolls by itself, taking visitors through the name, what it does, and pictures of it on a laptop or phones.
+
+Visitors can take over at any time. They can scroll it themselves, open the links, and use the real website inside the preview if you turn that on and the site allows it.
+
+It can be a page of its own, or sit inside a portfolio or project gallery. For places that only take an image, you can also download a still cover.
 
 ## Why does your project need one?
 
 Many good projects are passed over because people can't tell what they are. A page of code or a bare link doesn't show much, and not everyone will install an app or read a long README to find out.
 
-- **People see what you built straight away.** They don't need to run it, sign up or read code.
+- **People see what you built straight away.** It moves through your project for them, so they don't need to run it, sign up or read code.
 - **Everyone can follow it.** Clients and employers who don't write code can still understand your work.
 - **Work that is hard to share can still be shown.** Phone apps, private projects and unfinished ideas can be shown through screenshots, without giving out the code.
 - **Your projects look like they belong together.** Each one gets the same care, so your portfolio is easier to look through.
@@ -22,7 +26,7 @@ Many good projects are passed over because people can't tell what they are. A pa
 
 It is useful for developers, designers, students, freelancers and teams, whether you have one project or twenty.
 
-**Example:** you built a phone app for a class. Your portfolio only has a GitHub link, so visitors see a list of files. With a preview, they see the app on phones, one sentence about what it does, and a button to open it.
+**Example:** you built a phone app for a class. Your portfolio only has a GitHub link, so visitors see a list of files. With a preview, they watch it scroll through the app's screens on phones, read one sentence about what it does, and can press a button to open it.
 
 Only need a picture of a design on a laptop, poster, mug or sign? Use the [Mockup Maker](https://robxc.github.io/mockup-maker/).
 
@@ -41,8 +45,8 @@ To link straight to a preview, add the project to the address: `?project=name/pr
 
 | | What it is | Where it goes |
 | --- | --- | --- |
-| **Page** | One HTML file with its pictures and typeface inside | Name it `index.html` and put it on any web host, such as GitHub Pages |
-| **Cover** | A 1600 × 1000 PNG | A portfolio card or a post |
+| **Page** | The interactive preview that scrolls by itself, as one HTML file with its pictures and typeface inside | Name it `index.html` and put it on any web host, such as GitHub Pages |
+| **Cover** | A still picture, 1600 × 1000 PNG | A portfolio card or a post |
 | **Section** | HTML, or a React component, in three layouts | A website you already have |
 
 ### Update once, everywhere
