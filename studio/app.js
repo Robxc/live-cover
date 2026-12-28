@@ -1,9 +1,10 @@
+import { createAutoScroll } from "./autoscroll.js";
 import { createPicker } from "./colour.js";
 import { drawCover } from "./cover.js";
 import { isTall, mounted, phonesFor, scene } from "./device.js";
 import { fromEntry, fromHandle, fromList } from "./folder.js";
 import { ReadError, readGitHub } from "./github.js";
-import { buildPage, safeUrl, when } from "./page.js";
+import { buildPage, embedCode, safeUrl, when } from "./page.js";
 import { createPanels } from "./panels.js";
 import { preparePicture } from "./pictures.js";
 import { parseRepo } from "./read.js";
@@ -14,6 +15,7 @@ const $ = (selector) => document.querySelector(selector);
 const panel = $("#panel");
 const field = panel.elements;
 const frame = $("#preview");
+const autoScroll = createAutoScroll(frame, $(".view"), $("#scroll"));
 const status = $("#status");
 const startStatus = $("#start-status");
 const mostShown = 7;
@@ -163,6 +165,7 @@ function refresh() {
 const device = () => document.querySelector('[name="device"]:checked').value;
 function fit() {
   for (const part of document.querySelectorAll("[data-for]")) part.hidden = part.dataset.for !== (/\d/.test(device()) ? "page" : device());
+  autoScroll.show(/\d/.test(device()));
   $("#cover").hidden = device() !== "cover";
   frame.hidden = device() === "cover";
   if (frame.hidden) return;
@@ -325,6 +328,7 @@ async function start(read, words) {
     pictures = early.sort((a, b) => a.order - b.order).map((picture, index) => ({ ...picture, shown: index < mostShown }));
     shownOnce = false;
     document.body.classList.remove("starting");
+    autoScroll.restart();
     fill(found);
     fit();
     sayFound(left, missed);
@@ -389,6 +393,7 @@ $("#files").addEventListener("change", async ({ target }) => {
 panel.addEventListener("submit", (event) => event.preventDefault());
 panel.addEventListener("input", (event) => {
   if (event.target.type === "file") return;
+  autoScroll.stop();
   if (event.target.name === "colour" || event.target.closest("#picker")) ownColour = true;
   if (event.target.name === "kind") showPictures();
   if (["site", "live"].includes(event.target.name)) noteLive();
@@ -428,7 +433,7 @@ $("#download-cover").addEventListener("click", async () => {
   status.textContent = "Cover downloaded.";
 });
 $("#download").addEventListener("click", async () => {
-  save(new Blob([buildPage(await dressed(), await typeface)], { type: "text/html" }), "-preview.html");
+  save(new Blob([buildPage(await dressed(), await typeface, { scroll: field.scrolls.checked })], { type: "text/html" }), "-preview.html");
   status.textContent = "Downloaded. Open the file to see the finished page.";
 });
 
@@ -441,6 +446,12 @@ async function copy(text, said) {
   }
 }
 const pictureNote = () => (current().pictures.length ? ` Save the picture too, and keep it as ${fileName()}.webp.` : "");
+$("#copy-embed").addEventListener("click", () => {
+  const code = embedCode($("#embed-address").value.trim(), field.title.value);
+  if (code) return copy(code, "Embed code copied. Paste it into each site.");
+  status.textContent = "Add the web address where you put the page.";
+  $("#embed-address").focus();
+});
 $("#copy-html").addEventListener("click", async () => copy(sectionHtml(await section(`${fileName()}.webp`)), `HTML copied. Paste it into your page.${pictureNote()}`));
 $("#copy-react").addEventListener("click", async () => copy(sectionReact(await section(`/${fileName()}.webp`)), `React code copied. Install the component first.${pictureNote()}`));
 $("#copy-install").addEventListener("click", () => copy($("#install-command").textContent, "Command copied. Run it in your project's folder."));
@@ -464,7 +475,7 @@ createPanels(fit);
 
 // A link such as ?project=name/project opens straight into a preview.
 const sample = new URLSearchParams(location.search).get("sample");
-if (["garden", "mockup-maker", "photo-sorter"].includes(sample)) void openSample(sample);
+if (["mockup-maker", "cabra-malawi", "fornax-suites"].includes(sample)) void openSample(sample);
 const asked = parseRepo(new URLSearchParams(location.search).get("project") ?? "");
 if (asked) {
   $("#address").value = `github.com/${asked.owner}/${asked.repo}`;

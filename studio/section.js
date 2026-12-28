@@ -16,7 +16,7 @@ export const sectionCss = `.pv{container-type:inline-size;overflow:hidden;backgr
 .pv-go{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
 .pv-go a{display:inline-flex;align-items:center;min-height:50px;padding:0 22px;border:2px solid currentColor;border-radius:8px;color:inherit;font-weight:700;text-decoration:none}
 .pv-go a:first-child{border-color:var(--pv-ink);background:var(--pv-ink);color:var(--pv-ground)}
-.pv-go a:hover{text-decoration:underline;text-underline-offset:.2em}
+.pv-go a:hover{opacity:.84}
 .pv-go a:focus-visible{outline:3px solid var(--pv-ink);outline-offset:3px}
 .pv-shot{display:block;width:100%;height:auto}
 @container (min-width:760px){.pv-side .pv-in{grid-template-columns:5fr 7fr}.pv-side .pv-in:not(:has(.pv-shot)){grid-template-columns:1fr}}

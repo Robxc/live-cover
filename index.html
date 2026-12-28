@@ -57,16 +57,16 @@ try {
       <label class="drop"><input id="folder" type="file" webkitdirectory multiple><span>Choose a project folder</span><small>or drop it anywhere on this page</small></label>
       <p class="note">Folders are read on this device and never uploaded. No project code is run.</p>
     </form>
-    <img src="samples/hero.webp" width="1100" height="786" alt="Three phones showing screens from a plant care app">
+    <img src="samples/hero.webp" width="1100" height="786" alt="Three phones showing the Cabra Malawi website">
   </div>
 
   <section class="samples" aria-labelledby="samples-title">
     <h2 id="samples-title">Finished samples</h2>
     <p>Open one to see its page, cover and section, and try changing it.</p>
     <ul>
-      <li><button type="button" data-sample="mockup-maker"><img src="samples/cover-mockup-maker.webp" width="960" height="600" alt="" loading="lazy"><b>Mockup Maker</b><span>A real website</span></button></li>
-      <li><button type="button" data-sample="garden"><img src="samples/cover-garden.webp" width="960" height="600" alt="" loading="lazy"><b>Pocket Garden</b><span>A phone app, made up for this sample</span></button></li>
-      <li><button type="button" data-sample="photo-sorter"><img src="samples/cover-photo-sorter.webp" width="960" height="600" alt="" loading="lazy"><b>Photo Sorter</b><span>A made-up tool with no pictures</span></button></li>
+      <li><button type="button" data-sample="fornax-suites"><img src="samples/cover-fornax-suites.webp" width="960" height="600" alt="" loading="lazy"><b>Fornax Suites</b><span>A booking website, on a laptop</span></button></li>
+      <li><button type="button" data-sample="cabra-malawi"><img src="samples/cover-cabra-malawi.webp" width="960" height="600" alt="" loading="lazy"><b>Cabra Malawi</b><span>A company website, on phones</span></button></li>
+      <li><button type="button" data-sample="mockup-maker"><img src="samples/cover-mockup-maker.webp" width="960" height="600" alt="" loading="lazy"><b>Mockup Maker</b><span>A free web tool, on a laptop</span></button></li>
     </ul>
   </section>
 
@@ -105,7 +105,7 @@ try {
       <label><input type="radio" name="device" value="cover"><span>Cover</span></label>
       <label><input type="radio" name="device" value="section"><span>Section</span></label>
     </fieldset>
-    <div class="view"><iframe id="preview" title="Preview website" sandbox="allow-same-origin allow-scripts allow-forms allow-popups"></iframe><img id="cover" alt="Cover picture" hidden></div>
+    <div class="view"><iframe id="preview" title="Preview website" sandbox="allow-same-origin allow-scripts allow-forms allow-popups"></iframe><img id="cover" alt="Cover picture" hidden><button id="scroll" class="button" type="button" hidden>Pause scroll</button></div>
     <p id="status" role="status"></p>
   </section>
 
@@ -169,6 +169,7 @@ try {
           <label>Website <input name="site" type="text" inputmode="url" placeholder="example.com"></label>
           <label>App store or download <input name="store" type="text" inputmode="url"></label>
           <label>Code <input name="code" type="text" inputmode="url"></label>
+          <label class="check"><input name="scrolls" type="checkbox" checked> <span>Scroll the finished page by itself</span></label>
           <label class="check"><input name="live" type="checkbox"> <span>Show the website inside the page</span></label>
           <p id="live-note"></p>
         </div>
@@ -186,6 +187,12 @@ try {
     <div class="download" data-for="page">
       <p>One file that opens in any browser. Name it <b>index.html</b> to put it online.</p>
       <button id="download" class="button" type="button">Download page</button>
+      <details class="install" id="embed">
+        <summary>Show it on other sites</summary>
+        <p>Put the page online once. Every site with this code shows that one copy, so replacing it updates them all.</p>
+        <label>Where the page is online <input id="embed-address" type="text" inputmode="url" placeholder="yourname.github.io/preview/" autocomplete="off" spellcheck="false"></label>
+        <div><button id="copy-embed" class="button quiet" type="button">Copy embed code</button></div>
+      </details>
     </div>
     <div class="download" data-for="cover">
       <p>A 1600 × 1000 PNG for a portfolio card or a post.</p>

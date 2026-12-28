@@ -1,3 +1,4 @@
+import { pageScript, pageScriptHash } from "./autoscroll.js";
 import { isTall } from "./device.js";
 import { textOn, visibleOn } from "./theme.js";
 
@@ -17,6 +18,12 @@ const link = (url, words, style = "") => {
   const address = safeUrl(url);
   return address ? `<a${style && ` class="${style}"`} href="${escape(address)}" target="_blank" rel="noopener">${escape(words)}</a>` : "";
 };
+
+/** Shows a page that is already online inside another site, so there is only one copy to update. */
+export function embedCode(address, title) {
+  const url = safeUrl(address);
+  return url && `<iframe src="${escape(url)}" title="${escape(title)}" loading="lazy" style="display:block;width:100%;height:min(720px,85vh);border:0;border-radius:12px"></iframe>`;
+}
 
 const image = (picture, extra = "") => `<img src="${picture.src}" width="${picture.width}" height="${picture.height}" alt="${escape(picture.alt)}"${extra}>`;
 // "mounted" is the picture already on a Blender-made laptop or phone.
@@ -47,7 +54,7 @@ h1{max-width:14ch;font-size:clamp(2.4rem,${size}vw,6rem);font-weight:850;font-st
 .line{max-width:44ch;margin-top:24px;font-size:clamp(1.15rem,2.2vw,1.5rem);line-height:1.4;text-wrap:pretty}
 .go{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
 .go a{display:inline-flex;align-items:center;min-height:52px;padding:0 24px;border:2px solid ${look === "colour" ? c.onHero : "currentColor"};border-radius:8px;font-weight:700;text-decoration:none}
-.go a:first-child{border-color:${c.button};background:${c.button};color:${c.onButton}}.go a:hover{text-decoration:underline}
+.go a:first-child{border-color:${c.button};background:${c.button};color:${c.onButton}}.go a:hover{opacity:.84}
 .lead{position:relative}.lead::after{content:"";position:absolute;inset:auto 0 0;height:38%;background:${c.paper}}
 .lead .in{position:relative;z-index:1}.lead img{width:100%;border-radius:12px;box-shadow:0 24px 60px rgb(0 0 0/.28)}
 .lead .in:not(.phones) img:not(.device){background:${c.paper}}.lead .in:not(.phones) img.device{width:min(100%,1040px);margin-inline:auto;border-radius:0;box-shadow:none}
@@ -71,16 +78,17 @@ figcaption{padding-top:8px;color:${c.soft};font-size:.95rem}
 .key{display:flex;flex-wrap:wrap;gap:6px 24px;margin-top:14px;color:${c.soft};list-style:none}.key i{display:inline-block;width:11px;height:11px;margin-right:8px;border-radius:50%}
 footer{padding-block:32px;border-top:1px solid ${c.line};color:${c.soft}}footer .in{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px}
 @media(max-width:720px){body{font-size:17px}.about{grid-template-columns:1fr}.shots{columns:1}.lead .phones{width:100%}.lead .phones img{width:50%;flex-basis:50%}.phones img:nth-child(3){display:none}.phones img:nth-child(2):not(:last-child){margin-top:24px}.phones img:only-child{flex-basis:78%}.row{gap:12px}.row img{flex:0 1 calc(50% - 6px)}.icon{width:68px;height:68px;border-radius:16px}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}`;
+#scroll{position:fixed;right:16px;bottom:16px;z-index:2;min-height:44px;padding:0 18px;border:1px solid rgb(255 255 255/.3);border-radius:8px;background:rgb(16 18 20/.88);color:#fff;font:700 15px Archivo,system-ui,sans-serif;cursor:pointer}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}@media print{#scroll{display:none}}`;
 }
 
 const when = (date) => (date && !Number.isNaN(Date.parse(date)) ? new Date(date).toLocaleDateString("en-GB", { month: "long", year: "numeric" }) : "");
 
 /**
- * Builds the preview website as one HTML document. It holds no scripts, and its own rules
- * forbid them, so nothing found in a project can run.
+ * Builds the preview website as one HTML document. With `scroll` it moves by itself, using the
+ * only script its rules allow. Nothing found in a project can run.
  */
-export function buildPage(project, font = "") {
+export function buildPage(project, font = "", { scroll = false } = {}) {
   const { title, tagline, about, highlights, pictures, icon, tools, languages, links, live, facts } = project;
   const tall = pictures.filter(isTall);
   const wide = pictures.filter((picture) => !isTall(picture));
@@ -113,7 +121,7 @@ export function buildPage(project, font = "") {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; frame-src https: http:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; ${scroll ? `script-src '${pageScriptHash}'; ` : ""}img-src data:; font-src data:; style-src 'unsafe-inline'; frame-src https: http:; base-uri 'none'; form-action 'none'">
 <title>${escape(title)}</title>
 <meta name="description" content="${escape(tagline)}">
 ${icon ? `<link rel="icon" href="${icon.src}">` : ""}
@@ -125,7 +133,9 @@ ${icon ? `<link rel="icon" href="${icon.src}">` : ""}
     lead.length ? `<div class="lead"><div class="in${phonesLead ? " phones" : ""}">${lead.map((p) => shot(p)).join("")}</div></div>` : ""
   }</header>
 <main>${sections.join("\n")}</main>
-<footer><div class="in"><span>${escape(title)}</span>${links[0] ? link(links[0].url, links[0].label) : ""}</div></footer>
+<footer><div class="in"><span>${escape(title)}</span>${links[0] ? link(links[0].url, links[0].label) : ""}</div></footer>${scroll ? `
+<button id="scroll" type="button" hidden>Pause scroll</button>
+<script>${pageScript}</script>` : ""}
 </body>
 </html>`;
 }

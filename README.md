@@ -2,7 +2,7 @@
 
 **[Open the Project Previewer](https://robxc.github.io/project-previewer/)**
 
-![Covers made with the Project Previewer: a plant app on three phones, a website on a laptop, and a tool with no pictures](samples/preview.webp)
+![Covers made with the Project Previewer: Fornax Suites on a laptop, Cabra Malawi on three phones, and the Mockup Maker on a laptop](samples/preview.webp)
 
 Turns a GitHub link or a project folder into a designed preview page, a cover picture, or a section for a website you already have. Free, with no account. Folders are never uploaded, and no project code is run.
 
@@ -10,10 +10,10 @@ Turns a GitHub link or a project folder into a designed preview page, a cover pi
 
 1. **Choose a project.** Paste a public GitHub link. For a private project, choose its folder.
 2. **Check what it found.** Change the words, pictures, links and colour until they are right.
-3. **Pick what to make.** Switch between a page, a cover and a section above the preview.
+3. **Pick what to make.** Switch between a page, a cover and a section above the preview. The page scrolls by itself so you can see all of it. Scroll it yourself, or press **Pause scroll**, to stop it.
 4. **Take it with you.** Download the page or cover, or copy the section's code.
 
-Not sure what to expect? Open a sample: [a website](https://robxc.github.io/project-previewer/?sample=mockup-maker), [a phone app](https://robxc.github.io/project-previewer/?sample=garden) or [a tool with no pictures](https://robxc.github.io/project-previewer/?sample=photo-sorter). The app and the tool are made up.
+Not sure what to expect? Open a sample from Robert's portfolio: [Fornax Suites](https://robxc.github.io/project-previewer/?sample=fornax-suites), [Cabra Malawi](https://robxc.github.io/project-previewer/?sample=cabra-malawi) or the [Mockup Maker](https://robxc.github.io/project-previewer/?sample=mockup-maker).
 
 To link straight to a preview, add the project to the address: `?project=name/project`.
 
@@ -24,6 +24,16 @@ To link straight to a preview, add the project to the address: `?project=name/pr
 | **Page** | One HTML file with its pictures and typeface inside | Name it `index.html` and put it on any web host, such as GitHub Pages |
 | **Cover** | A 1600 × 1000 PNG | A portfolio card or a post |
 | **Section** | HTML, or a React component, in three layouts | A website you already have |
+
+### Update once, everywhere
+
+1. Choose **Download page** and put the file online, for example with GitHub Pages.
+2. Open **Show it on other sites**, enter that address, and choose **Copy embed code**.
+3. Paste the code into every site that should show the preview.
+
+The sites all show the same online copy. Replace that file, keeping its address, and they all show the new version. Some hosts keep the old one for a few minutes; GitHub Pages takes up to about 10.
+
+Copied sections and downloaded covers are separate copies, so they do not update by themselves.
 
 ### Add a section to your site
 
@@ -53,7 +63,8 @@ Sections use your site's own typeface and adjust to the space they are given.
 - A website can be shown live inside the page, but some sites do not allow it.
 - GitHub lets each visitor look up about 15 projects an hour. Folders have no limit.
 - From a folder, only the README, a few description files such as `package.json`, and pictures are opened. Files such as `.env` are never opened.
-- The page holds no scripts, and its own rules forbid them, so nothing written in a project can run.
+- The downloaded page scrolls by itself, with a pause button, and stops when someone scrolls it. It stays still for people who ask their device for less motion. Turn it off under **Links**.
+- That scroll is the only script the page allows, so nothing written in a project can run.
 
 ## Mockups made in Blender
 
@@ -76,4 +87,4 @@ After changing the section design, run `npm run registry` to update the installa
 
 Designed and built by [Robert](https://robert-showcase.vercel.app). Uses the [Archivo](https://fonts.google.com/specimen/Archivo) typeface under the [Open Font License](fonts/OFL.txt). Room light and reflections come from [Poly Haven](https://polyhaven.com) (CC0).
 
-[MIT licence](LICENSE).
+The code has an [MIT licence](LICENSE). The sample websites, their photos and their logos belong to their owners.

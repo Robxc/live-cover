@@ -178,7 +178,7 @@ legend { margin-bottom: 8px; padding: 0; font-weight: 700; }
 .samples button { display: grid; width: 100%; padding: 0; border: 0; border-radius: 12px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .samples img { display: block; width: 100%; height: auto; margin-bottom: 12px; border-radius: 12px; }
 .samples b { font-size: 18px; }
-.samples button:hover b { text-decoration: underline; text-underline-offset: 0.2em; }
+.samples button:hover img { filter: brightness(1.08); }
 .samples span { color: var(--soft); }
 .how ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 24px 32px; margin: 24px 0 0; padding: 0; list-style: none; counter-reset: step; }
 .how li { counter-increment: step; line-height: 1.5; color: var(--soft); }
@@ -211,6 +211,7 @@ legend { margin-bottom: 8px; padding: 0; font-weight: 700; }
 .view { position: relative; flex: 1; width: 100%; min-height: 0; overflow: hidden; border-radius: 10px; }
 #preview { position: absolute; top: 0; left: 50%; border: 0; border-radius: 10px; background: #fff; transform-origin: 0 0; }
 #cover { display: block; width: 100%; height: 100%; object-fit: contain; }
+#scroll { position: absolute; right: 14px; bottom: 14px; min-height: 40px; padding: 0 16px; border: 0; background: rgb(16 18 20 / 0.86); color: #fff; font-size: 14px; }
 .resizing #preview { pointer-events: none; }
 
 .fields { display: grid; gap: 14px; }
@@ -243,7 +244,7 @@ textarea { display: block; padding-block: 10px; resize: vertical; field-sizing: 
 .install summary { min-height: 36px; padding: 0; font-size: 14px; }
 .install code { display: block; margin: 8px 0; padding: 10px 12px; border-radius: 8px; background: var(--field); font-size: 13px; overflow-wrap: anywhere; }
 .install a:not(.button) { color: inherit; }
-.install div { display: flex; flex-wrap: wrap; gap: 8px; }
+.install div { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; }
 .download p { grid-column: 1 / -1; color: var(--soft); font-size: 14px; }
 .download .button { padding-inline: 8px; }
 

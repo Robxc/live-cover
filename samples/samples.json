@@ -1,26 +1,123 @@
 {
-  "garden": {
-    "kind": "phone app", "title": "Pocket Garden", "tagline": "Tells you which plants are thirsty, before they wilt.",
-    "about": "Pocket Garden keeps a list of your plants and reminds you when each one needs water.\n\nIt works without internet, and your plant diary stays on your phone.",
-    "highlights": ["Watering reminders for every plant", "Care notes for light, water and warmth", "A photo diary, so you can see them grow"],
-    "tools": ["Flutter", "Riverpod"], "languages": [{ "name": "Dart", "share": 92, "colour": "#00b4ab" }, { "name": "Kotlin", "share": 5, "colour": "#a97bff" }, { "name": "Swift", "share": 3, "colour": "#f05138" }],
-    "site": "", "store": null, "code": "", "owner": "", "licence": "", "updated": "", "accent": "#f3c95a",
-    "pictures": [{ "file": "garden-today.webp", "alt": "Today's thirsty plants" }, { "file": "garden-plant.webp", "alt": "Care notes for a monstera" }, { "file": "garden-diary.webp", "alt": "A plant's diary" }], "icon": "garden-icon.webp"
+  "fornax-suites": {
+    "kind": "website",
+    "languages": [],
+    "store": null,
+    "code": "",
+    "owner": "Robert",
+    "licence": "",
+    "updated": "",
+    "icon": "",
+    "title": "Fornax Suites",
+    "tagline": "A booking website for three self-contained shortlet apartments in Area 49, Lilongwe.",
+    "about": "The website presents the apartments as a home rather than a hotel room, and keeps booking within reach from the moment a guest arrives.\n\nRobert worked on the UI/UX and built the frontend. This copy is a portfolio demo: bookings are switched off, and the listings and prices are sample data.",
+    "highlights": [
+      "An availability check on the homepage",
+      "Apartments, gallery, amenities and location, each easy to reach",
+      "Smooth scrolling that respects reduced motion"
+    ],
+    "tools": [
+      "PHP",
+      "JavaScript",
+      "Tailwind CSS",
+      "Lenis"
+    ],
+    "site": "https://robert-demo-fornax-suites-0f63ddb7.vercel.app",
+    "accent": "#f0a01e",
+    "pictures": [
+      {
+        "file": "fornax-home.webp",
+        "alt": "The Fornax Suites homepage"
+      },
+      {
+        "file": "fornax-apartments.webp",
+        "alt": "The apartments"
+      }
+    ]
+  },
+  "cabra-malawi": {
+    "kind": "website",
+    "languages": [],
+    "store": null,
+    "code": "",
+    "owner": "Robert",
+    "licence": "",
+    "updated": "",
+    "icon": "",
+    "title": "Cabra Malawi",
+    "tagline": "A website for tree seedlings, woodlots, beekeeping and clean energy.",
+    "about": "Four very different services, brought together in one clear place.\n\nRobert worked on the UI/UX and built the frontend. This copy is a portfolio demo, and its forms are switched off.",
+    "highlights": [
+      "Tree seedlings and woodlot services",
+      "Beekeeping equipment and honey",
+      "Solar power and clean cookstoves"
+    ],
+    "tools": [
+      "PHP",
+      "HTML/CSS",
+      "JavaScript"
+    ],
+    "site": "https://robert-demo-cabramw-8fe225d3.vercel.app",
+    "accent": "#1d5c3f",
+    "pictures": [
+      {
+        "file": "cabra-farming.webp",
+        "alt": "What sets Cabra apart"
+      },
+      {
+        "file": "cabra-home.webp",
+        "alt": "The Cabra Malawi homepage"
+      },
+      {
+        "file": "cabra-beekeeping.webp",
+        "alt": "Beekeeping products"
+      }
+    ]
   },
   "mockup-maker": {
-    "kind": "website", "title": "Mockup Maker", "tagline": "Shows your designs in realistic photos. Free, and nothing is uploaded.",
+    "kind": "website",
+    "title": "Mockup Maker",
+    "tagline": "Shows your designs in realistic photos. Free, and nothing is uploaded.",
     "about": "Choose a scene, add your image, and download a finished mockup. It runs in the browser and needs no account.",
-    "highlights": ["Eight scenes made in Blender", "Five colour grades, plus light and wall colour", "PNG and JPG downloads in four sizes"],
-    "tools": ["WebGL", "Blender"], "languages": [{ "name": "JavaScript", "share": 71, "colour": "#f1e05a" }, { "name": "HTML", "share": 20, "colour": "#e34c26" }, { "name": "CSS", "share": 9, "colour": "#663399" }],
-    "site": "https://robxc.github.io/mockup-maker/", "store": null, "code": "https://github.com/Robxc/mockup-maker", "owner": "Robert", "licence": "MIT", "updated": "2026-12-28", "accent": "#e98a5e",
-    "pictures": [{ "file": "mockup-maker.webp", "alt": "The Mockup Maker with a laptop scene" }], "icon": ""
-  },
-  "photo-sorter": {
-    "kind": "command-line tool", "title": "Photo Sorter", "tagline": "Files ten years of holiday photos by date, with one command.",
-    "about": "Photo Sorter reads the date inside each photo and moves it into a folder for that month. It never deletes or renames anything.",
-    "highlights": ["Reads JPG, PNG and HEIC", "Finds duplicates before moving them", "Shows what it will do first"],
-    "tools": ["Rust", "Clap"], "languages": [{ "name": "Rust", "share": 100, "colour": "#dea584" }],
-    "site": "", "store": null, "code": "", "owner": "", "licence": "MIT", "updated": "", "accent": "#2d49c8",
-    "pictures": [], "icon": ""
+    "highlights": [
+      "Eight scenes made in Blender",
+      "Five colour grades, plus light and wall colour",
+      "PNG and JPG downloads in four sizes"
+    ],
+    "tools": [
+      "WebGL",
+      "Blender"
+    ],
+    "languages": [
+      {
+        "name": "JavaScript",
+        "share": 71,
+        "colour": "#f1e05a"
+      },
+      {
+        "name": "HTML",
+        "share": 20,
+        "colour": "#e34c26"
+      },
+      {
+        "name": "CSS",
+        "share": 9,
+        "colour": "#663399"
+      }
+    ],
+    "site": "https://robxc.github.io/mockup-maker/",
+    "store": null,
+    "code": "https://github.com/Robxc/mockup-maker",
+    "owner": "Robert",
+    "licence": "MIT",
+    "updated": "2026-12-28",
+    "accent": "#e98a5e",
+    "pictures": [
+      {
+        "file": "mockup-maker.webp",
+        "alt": "The Mockup Maker with a laptop scene"
+      }
+    ],
+    "icon": ""
   }
 }

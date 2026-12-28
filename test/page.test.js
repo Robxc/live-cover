@@ -1,9 +1,11 @@
+import { createHash } from "node:crypto";
+import { pageScript, pageScriptHash } from "../studio/autoscroll.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { wrap } from "../studio/cover.js";
 import { fitScreen, flatten } from "../studio/device.js";
 import { inside, merge } from "../studio/github.js";
-import { buildPage, safeUrl } from "../studio/page.js";
+import { buildPage, safeUrl, embedCode } from "../studio/page.js";
 import { rankColours } from "../studio/pictures.js";
 
 const blank = { title: "Pocket Garden", tagline: "", about: "", highlights: [], pictures: [], icon: null, tools: [], languages: [], links: [], live: "", facts: [], look: "colour", accent: "#1f7a6d" };
@@ -65,4 +67,18 @@ test("the strongest colour of a picture is found, and greys give none", () => {
   const pixels = (...colours) => Uint8ClampedArray.from(colours.flatMap(([rgb, times]) => Array(times).fill([...rgb, 255]).flat()));
   assert.equal(rankColours(pixels([[230, 40, 40], 100], [[40, 80, 220], 30], [[250, 250, 250], 900]))[0], "#e62828");
   assert.deepEqual(rankColours(pixels([[90, 90, 90], 500])), []);
+});
+
+test("the finished page scrolls, and allows only that one script", () => {
+  const nasty = "<script>alert(1)</script>";
+  const page = buildPage({ ...blank, title: nasty, about: nasty }, "", { scroll: true });
+  assert.equal(page.match(/<script/g).length, 1);
+  assert.ok(page.includes(`<script>${pageScript}</script>`));
+  assert.ok(page.includes(`script-src '${pageScriptHash}'`));
+  assert.equal(pageScriptHash, `sha256-${createHash("sha256").update(pageScript).digest("base64")}`);
+});
+
+test("the embed code links only to web addresses", () => {
+  assert.match(embedCode("me.github.io/preview/", 'A "b"'), /^<iframe src="https:\/\/me\.github\.io\/preview\/" title="A &#34;b&#34;"/);
+  for (const bad of ["", "javascript:alert(1)", "hello"]) assert.equal(embedCode(bad, "A"), "");
 });
