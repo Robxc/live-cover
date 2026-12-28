@@ -359,7 +359,7 @@ $("#share-now").addEventListener("click", async ({ target }) => {
       shareId = id;
       keepSoon();
     }
-    status.textContent = { shared: "Shared. Everyone can see it on the front page now.", full: "The shared list is full for now. You can still keep this one on your own front page.", limit: "That is the most that can be shared today. Try again tomorrow." }[answer] ?? "It could not be shared. Try a shorter name, or another picture first.";
+    status.textContent = { shared: "Shared. Everyone can see it on the front page now.", limit: "That is the most that can be shared today. Try again tomorrow." }[answer] ?? "It could not be shared. Try a shorter name, or another picture first.";
   } catch {
     status.textContent = "It could not be shared. Check your connection and try again.";
   }

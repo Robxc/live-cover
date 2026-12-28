@@ -1,0 +1,17 @@
+# The shared list
+
+Keeps the previews that creators choose to show to everyone. One Cloudflare Worker and one D1 database, both named `project-previewer`, on the free plan.
+
+## Set it up
+
+1. In Cloudflare, create a D1 database named `project-previewer`, and run [`schema.sql`](schema.sql) in its console once.
+2. Create a Worker named `project-previewer`, and replace its code with [`worker.js`](worker.js).
+3. In the Worker's bindings, add the D1 database with the variable name `DB`.
+4. Put the Worker's address in `base` in [`studio/shared.js`](../studio/shared.js). To run the tool on another site, add that site to `origins` in `worker.js`.
+
+## Look after it
+
+- **Space:** 60 previews on the list and 20 hidden ones are kept, about 7 MB at most. Older ones are removed automatically.
+- **Limits:** 10 shares a day for each visitor, and 200 for everyone.
+- **Hide a preview:** `UPDATE previews SET hidden = 1 WHERE title = '…'` in the database console.
+- **Bring one back:** delete its rows from `reports`, then set `hidden` to `0`.
