@@ -4,7 +4,7 @@
 
 ![Covers made with the Project Previewer: Fornax Suites on a laptop, Cabra Malawi on three phones, and the Mockup Maker on a laptop](samples/preview.webp)
 
-Makes a cover of your website or app that scrolls by itself, for a portfolio or project gallery. Start from a GitHub link or a project folder, and download a page, a cover as a picture or video, or a section for a website you already have. Free, with no account. Folders are never uploaded, and no project code is run.
+Makes a cover of your website or app that scrolls by itself, for a portfolio or project gallery. Start from a GitHub link, a live website or a project folder, and download a page, a cover as a picture or video, or a section for a website you already have. Free, with no account. Folders are never uploaded, and no project code is run.
 
 ## What is a project preview?
 
@@ -32,14 +32,14 @@ Only need a picture of a design on a laptop, poster, mug or sign? Use the [Mocku
 
 ## Use it
 
-1. **Choose a project.** Paste a public GitHub link. For a private project, choose its folder.
+1. **Choose a project.** Paste a public GitHub link, or the address of a live website. For a private project, choose its folder.
 2. **Check what it found.** Change the words, pictures, links and colour until they are right.
 3. **Pick what to make.** Switch between a page, a cover and a section above the preview. The laptop or phone screens scroll by themselves. Press **Pause scroll** to stop them.
 4. **Take it with you.** Download the page or cover, or copy the section's code.
 
 Not sure what to expect? Open a sample from Robert's portfolio: [Fornax Suites](https://robxc.github.io/project-previewer/?sample=fornax-suites), [Cabra Malawi](https://robxc.github.io/project-previewer/?sample=cabra-malawi) or the [Mockup Maker](https://robxc.github.io/project-previewer/?sample=mockup-maker).
 
-To link straight to a preview, add the project to the address: `?project=name/project`.
+To link straight to a preview, add the project to the address: `?project=name/project` or `?project=yoursite.com`.
 
 ## What you can make
 
@@ -53,7 +53,7 @@ To link straight to a preview, add the project to the address: `?project=name/pr
 
 Every project gets a scrolling cover, and you don't have to prepare anything. The tool uses the first of these it finds:
 
-1. **The website.** For a public GitHub project with a website, it takes a picture of the whole site from top to bottom. For a folder, press **Picture my website**.
+1. **The website.** For a website link, or a public GitHub project with a website, it takes a picture of the whole site from top to bottom. For a folder, press **Picture my website**.
 2. **Screenshots.** The project's pictures are joined into one scroll. A full-page screenshot you add works best.
 3. **The project's own words.** With no pictures at all, its name, features and tools are laid out as pages.
 
@@ -104,6 +104,8 @@ Whoever shared a preview can update it or take it down from the same browser. Vi
 ## Good to know
 
 - An app cannot run inside a web page, so apps are shown through their screenshots.
+- From a website link, the tool only has the site's name, description and picture. Add the rest yourself, or use the GitHub link.
+- Websites that need a sign-in, or that turn away automatic visitors, can't be pictured.
 - A website can be shown live inside the page, but some sites do not allow it.
 - GitHub lets each visitor look up about 15 projects an hour. Folders have no limit.
 - From a folder, only the README, a few description files such as `package.json`, and pictures are opened. Files that can hold secrets, such as `.env`, keys, logs and database copies, are dropped first and never opened.

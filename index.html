@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Make a preview page of your website or app for your portfolio or project gallery. Start from a GitHub link or a project folder. Free, and folders are never uploaded.">
+<meta name="description" content="Make a preview page of your website or app for your portfolio or project gallery. Start from a GitHub link, a live website or a project folder. Free, and folders are never uploaded.">
 <title>Project Previewer</title>
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/archivo.woff2">
@@ -47,15 +47,15 @@ try {
   <div class="hero">
     <form id="find">
       <h2>Show your website or app in your portfolio</h2>
-      <p class="intro">Get a cover that scrolls through your project by itself, on a laptop or phones. Add it to your portfolio or project gallery. Start with a GitHub link or a project folder, then edit and download.</p>
-      <label for="address">GitHub link</label>
+      <p class="intro">Get a cover that scrolls through your project by itself, on a laptop or phones. Add it to your portfolio or project gallery. Start with a GitHub link, a live website or a project folder, then edit and download.</p>
+      <label for="address">GitHub or website link</label>
       <div class="ask">
-        <input id="address" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github.com/name/project" aria-describedby="start-status">
+        <input id="address" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github.com/name/project or yoursite.com" aria-describedby="start-status">
         <button class="button" type="submit">Make preview</button>
       </div>
       <p id="start-status" role="status"></p>
       <label class="drop"><input id="folder" type="file" webkitdirectory multiple><span>Choose a project folder</span><small>or drop it anywhere on this page</small></label>
-      <p class="note">Folders are read on this device and never uploaded. Nothing is shared unless you approve it. No project code is run.</p>
+      <p class="note">Folders are read on this device and never uploaded. A website's address is sent to Microlink, a free service that pictures it. Nothing is shared unless you approve it. No project code is run.</p>
     </form>
     <img src="samples/hero.webp" width="1400" height="929" alt="Fornax Suites on a laptop, with Kukuye and Cabra Malawi on phones">
   </div>
@@ -86,7 +86,7 @@ try {
   <section class="how" aria-labelledby="how-title">
     <h2 id="how-title">How to use it</h2>
     <ol>
-      <li><b>Choose a project.</b> Paste a public GitHub link. For a private project, choose its folder.</li>
+      <li><b>Choose a project.</b> Paste a public GitHub link or the address of a live website. For a private project, choose its folder.</li>
       <li><b>Check what it found.</b> Change the words, pictures, links and colour until they are right.</li>
       <li><b>Pick what to make.</b> The buttons above the preview switch between a page, a cover and a section.</li>
       <li><b>Take it with you.</b> Download the page or cover, or copy the section's code.</li>

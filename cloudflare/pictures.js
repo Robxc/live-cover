@@ -1,4 +1,5 @@
-// Project Previewer: pictures a public website from top to bottom, so its cover can scroll through it.
+// Project Previewer: pictures a public website from top to bottom, so its cover can scroll through it,
+// and reads the name and description the website gives itself.
 // A Cloudflare Worker on the free plan, with a browser bound as BROWSER. Nothing is kept.
 
 const origins = ["https://robxc.github.io", "http://localhost:4310"];
@@ -29,6 +30,13 @@ function allowed(who, now = Date.now()) {
 // Walks down the page first, so pictures and sections that wait to be seen are there.
 const walk = "(async()=>{const s=document.scrollingElement;for(let y=0;y<Math.min(s.scrollHeight,5000);y+=600){scrollTo({top:y,behavior:'instant'});await new Promise(r=>setTimeout(r,120))}scrollTo({top:0,behavior:'instant'})})()";
 
+const pick = (html, ...patterns) => patterns.map((pattern) => html.match(pattern)?.[1]?.trim()).find(Boolean)?.slice(0, 400) ?? "";
+/** The website's own name and description, as written. */
+export const describe = (html) => ({
+  title: pick(html, /<title[^>]*>([^<]*)<\/title>/i),
+  description: pick(html, /<meta[^>]+(?:name|property)="(?:og:)?description"[^>]+content="([^"]*)"/i, /<meta[^>]+content="([^"]*)"[^>]+(?:name|property)="(?:og:)?description"/i),
+});
+
 export default {
   async fetch(request, { BROWSER }) {
     const origin = request.headers.get("Origin");
@@ -42,7 +50,7 @@ export default {
     if (!url) return no("Not a public website", 400);
     if (!allowed(request.headers.get("CF-Connecting-IP") ?? "unknown")) return no("Try again later", 429);
     try {
-      const picture = await BROWSER.quickAction("screenshot", {
+      const answer = await BROWSER.quickAction("snapshot", {
         url,
         viewport: { width: 1440, height: 900 },
         gotoOptions: { waitUntil: "networkidle2", timeout: 25_000 },
@@ -51,9 +59,10 @@ export default {
         bestAttempt: true,
         screenshotOptions: { fullPage: true, type: "webp", quality: 82 },
       });
-      const type = picture.headers.get("Content-Type") ?? "";
-      if (!picture.ok || !type.startsWith("image/")) return no("Could not be pictured", picture.status === 429 ? 429 : 502);
-      return new Response(picture.body, { headers: { ...headers, "Content-Type": type } });
+      if (!answer.ok) return no("Could not be pictured", answer.status === 429 ? 429 : 502);
+      const { result } = await answer.json();
+      if (!/^[A-Za-z0-9+/]{100,}=*$/.test(result?.screenshot ?? "")) return no("Could not be pictured", 502);
+      return Response.json({ ...describe(result.content ?? ""), picture: `data:image/webp;base64,${result.screenshot}` }, { headers });
     } catch (error) {
       console.error(error);
       return no("Could not be pictured", 502);

@@ -12,7 +12,7 @@ import { parseRepo } from "./read.js";
 import { allRecent, dropRecent, keepRecent, plain, readFields } from "./recent.js";
 import { isMine, listShared, report, share, unshare } from "./shared.js";
 import { withRoll } from "./roll.js";
-import { canPicture, pictureSite } from "./site.js";
+import { canPicture, parseSite, pictureSite, readSite } from "./site.js";
 import { sectionHtml, sectionProps, sectionReact } from "./section.js";
 import { createTheme } from "./theme.js";
 
@@ -475,9 +475,10 @@ function openRecent(entry) {
   void show();
 }
 
-async function openPicture({ open, alt = "" }) {
+async function openPicture({ open, alt = "", desktop }) {
   try {
-    return { ...(await preparePicture(await open())), alt };
+    const picture = await preparePicture(await open());
+    return { ...picture, alt, desktop: desktop ?? picture.desktop };
   } catch {
     return null;
   }
@@ -511,7 +512,7 @@ async function addSite(address, order) {
   $("#from-site").disabled = true;
   say("Taking a picture of the whole website. You can carry on meanwhile…");
   try {
-    const picture = await openPicture({ open: () => pictureSite(address), alt: `The ${field.title.value.trim()} website` });
+    const picture = await openPicture({ open: async () => (await pictureSite(address)).picture, alt: `The ${field.title.value.trim()} website` });
     if (turn !== reading) return;
     if (!picture) throw new Error("failed");
     field.laptop.checked = true;
@@ -588,12 +589,19 @@ async function start(read, words) {
   }
 }
 
+/** Opens a GitHub project or a live website. False when the words are neither. */
+function openLink(words) {
+  const repo = parseRepo(words);
+  const site = repo || /^(https?:\/\/)?(www\.)?github\.com(\/|$)/i.test(words.trim()) ? "" : parseSite(words);
+  if (repo) void start(() => readGitHub(repo), `Reading ${repo.repo}…`);
+  else if (site) void start(() => readSite(site), "Opening the website and picturing it from top to bottom. This takes a few seconds…");
+  return Boolean(repo || site);
+}
 $("#find").addEventListener("submit", (event) => {
   event.preventDefault();
-  const repo = parseRepo($("#address").value);
-  if (repo) return void start(() => readGitHub(repo), `Reading ${repo.repo}…`);
+  if (openLink($("#address").value)) return;
   startStatus.className = "problem";
-  startStatus.textContent = "That is not a GitHub project link. It should look like github.com/name/project.";
+  startStatus.textContent = "That is not a link this can open. Use a GitHub project, such as github.com/name/project, or a website, such as yoursite.com.";
   $("#address").focus();
 });
 $("#folder").addEventListener("click", async (event) => {
@@ -746,11 +754,8 @@ createPanels(fit);
 void showRecent();
 void showShared();
 
-// A link such as ?project=name/project opens straight into a preview.
+// A link such as ?project=name/project or ?project=yoursite.com opens straight into a preview.
 const sample = new URLSearchParams(location.search).get("sample");
 if (["mockup-maker", "cabra-malawi", "fornax-suites"].includes(sample)) void openSample(sample);
-const asked = parseRepo(new URLSearchParams(location.search).get("project") ?? "");
-if (asked) {
-  $("#address").value = `github.com/${asked.owner}/${asked.repo}`;
-  void start(() => readGitHub(asked), `Reading ${asked.repo}…`);
-}
+const asked = new URLSearchParams(location.search).get("project") ?? "";
+if (asked && openLink(asked)) $("#address").value = asked;
