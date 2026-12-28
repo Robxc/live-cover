@@ -29,7 +29,7 @@ export function checked(list) {
 }
 export const listShared = async () => checked(await call("recent_previews"));
 
-/** Returns "shared", "limit" or "invalid". */
+/** Returns "shared", "limit", "full" or "invalid". */
 export async function share(id, { title, kind, tagline, url, cover }) {
   const list = mine();
   const secret = list[id] ?? crypto.randomUUID() + crypto.randomUUID();
