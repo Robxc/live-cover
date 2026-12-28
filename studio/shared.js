@@ -1,6 +1,6 @@
 // The public list of previews their creators chose to share. It is kept by the small program in cloudflare/.
 // While this is empty, sharing with everyone is switched off.
-const base = "https://project-previewer.iamjohn-roberts12.workers.dev";
+const base = "https://project-previewer.pages.dev";
 const mineKey = "project-previewer-shared";
 
 async function call(action, values = {}) {

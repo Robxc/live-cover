@@ -1,13 +1,13 @@
 # The shared list
 
-Keeps the previews that creators choose to show to everyone. One Cloudflare Worker and one D1 database, both named `project-previewer`, on the free plan.
+Keeps the previews that creators choose to show to everyone. One Cloudflare Pages project and one D1 database, both named `project-previewer`, on the free plan.
 
 ## Set it up
 
 1. In Cloudflare, create a D1 database named `project-previewer`, and run [`schema.sql`](schema.sql) in its console once.
-2. Create a Worker named `project-previewer`, and replace its code with [`worker.js`](worker.js).
-3. In the Worker's bindings, add the D1 database with the variable name `DB`.
-4. Put the Worker's address in `base` in [`studio/shared.js`](../studio/shared.js). To run the tool on another site, add that site to `origins` in `worker.js`.
+2. Copy [`worker.js`](worker.js) into an empty folder and name the copy `_worker.js`. Create a Pages project named `project-previewer` by uploading that folder.
+3. In the project's **Settings > Bindings**, add the D1 database with the variable name `DB`. Then upload the folder again, because the binding only works after a new upload.
+4. Put the project's address in `base` in [`studio/shared.js`](../studio/shared.js). To run the tool on another site, add that site to `origins` in `worker.js`.
 
 ## Look after it
 
