@@ -1,0 +1,26 @@
+{
+  "garden": {
+    "kind": "phone app", "title": "Pocket Garden", "tagline": "Tells you which plants are thirsty, before they wilt.",
+    "about": "Pocket Garden keeps a list of your plants and reminds you when each one needs water.\n\nIt works without internet, and your plant diary stays on your phone.",
+    "highlights": ["Watering reminders for every plant", "Care notes for light, water and warmth", "A photo diary, so you can see them grow"],
+    "tools": ["Flutter", "Riverpod"], "languages": [{ "name": "Dart", "share": 92, "colour": "#00b4ab" }, { "name": "Kotlin", "share": 5, "colour": "#a97bff" }, { "name": "Swift", "share": 3, "colour": "#f05138" }],
+    "site": "", "store": null, "code": "", "owner": "", "licence": "", "updated": "", "accent": "#f3c95a",
+    "pictures": [{ "file": "garden-today.webp", "alt": "Today's thirsty plants" }, { "file": "garden-plant.webp", "alt": "Care notes for a monstera" }, { "file": "garden-diary.webp", "alt": "A plant's diary" }], "icon": "garden-icon.webp"
+  },
+  "mockup-maker": {
+    "kind": "website", "title": "Mockup Maker", "tagline": "Shows your designs in realistic photos. Free, and nothing is uploaded.",
+    "about": "Choose a scene, add your image, and download a finished mockup. It runs in the browser and needs no account.",
+    "highlights": ["Eight scenes made in Blender", "Five colour grades, plus light and wall colour", "PNG and JPG downloads in four sizes"],
+    "tools": ["WebGL", "Blender"], "languages": [{ "name": "JavaScript", "share": 71, "colour": "#f1e05a" }, { "name": "HTML", "share": 20, "colour": "#e34c26" }, { "name": "CSS", "share": 9, "colour": "#663399" }],
+    "site": "https://robxc.github.io/mockup-maker/", "store": null, "code": "https://github.com/Robxc/mockup-maker", "owner": "Robert", "licence": "MIT", "updated": "2026-12-28", "accent": "#e98a5e",
+    "pictures": [{ "file": "mockup-maker.webp", "alt": "The Mockup Maker with a laptop scene" }], "icon": ""
+  },
+  "photo-sorter": {
+    "kind": "command-line tool", "title": "Photo Sorter", "tagline": "Files ten years of holiday photos by date, with one command.",
+    "about": "Photo Sorter reads the date inside each photo and moves it into a folder for that month. It never deletes or renames anything.",
+    "highlights": ["Reads JPG, PNG and HEIC", "Finds duplicates before moving them", "Shows what it will do first"],
+    "tools": ["Rust", "Clap"], "languages": [{ "name": "Rust", "share": 100, "colour": "#dea584" }],
+    "site": "", "store": null, "code": "", "owner": "", "licence": "MIT", "updated": "", "accent": "#2d49c8",
+    "pictures": [], "icon": ""
+  }
+}

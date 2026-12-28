@@ -1,0 +1,11 @@
+{
+  "name": "project-previewer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Turns a GitHub link or a project folder into a small preview website.",
+  "type": "module",
+  "scripts": {
+    "registry": "node registry.js", "start": "node serve.js", "test": "node --test" },
+  "engines": { "node": ">=21" },
+  "license": "MIT"
+}

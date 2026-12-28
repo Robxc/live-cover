@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Turn a GitHub link or a project folder into a preview page, a cover picture or a section for your site. Works for websites, apps, games and code. Free, and nothing is uploaded.">
+<title>Project Previewer</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="fonts/archivo.woff2">
+<script>
+// Puts the saved theme on before the page is drawn, so it does not flash. See studio/theme.js.
+try {
+  const { mode, css } = JSON.parse(localStorage.getItem("project-previewer-theme"));
+  document.documentElement.dataset.mode = mode;
+  document.documentElement.style.cssText = css;
+} catch {}
+</script>
+<link rel="stylesheet" href="studio/app.css">
+<script type="module" src="studio/app.js"></script>
+</head>
+<body class="starting">
+<header>
+  <h1>Project Previewer</h1>
+  <nav aria-label="Page">
+    <button id="again" type="button" class="button quiet">New</button>
+    <button type="button" class="button quiet" popovertarget="theme">Theme</button>
+    <button id="toggle" type="button" class="button quiet" aria-expanded="true" aria-controls="panel">Hide settings</button>
+  </nav>
+</header>
+
+<div id="theme" popover role="dialog" aria-label="Theme">
+  <fieldset class="segments" aria-label="Look">
+    <label><input type="radio" name="mode" value="dark"><span>Dark</span></label>
+    <label><input type="radio" name="mode" value="light"><span>Light</span></label>
+    <label><input type="radio" name="mode" value="match"><span>Match device</span></label>
+  </fieldset>
+  <fieldset class="swatches">
+    <legend>Accent colour</legend>
+    <div id="accents"></div>
+    <label class="choice"><input type="radio" name="accent" value="custom"><span><i class="dot"></i>Own colour</span></label>
+    <div class="picker" role="group" aria-label="Own accent colour"></div>
+  </fieldset>
+  <button id="theme-reset" class="button quiet" type="button">Reset theme</button>
+</div>
+
+<section id="start" aria-label="Start">
+  <div class="hero">
+    <form id="find">
+      <h2>Turn any project into a preview page</h2>
+      <p class="intro">Give it a GitHub link or a project folder. It finds the name, pictures, links and colours, and designs a page you can edit and download.</p>
+      <label for="address">GitHub link</label>
+      <div class="ask">
+        <input id="address" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github.com/name/project" aria-describedby="start-status">
+        <button class="button" type="submit">Make preview</button>
+      </div>
+      <p id="start-status" role="status"></p>
+      <label class="drop"><input id="folder" type="file" webkitdirectory multiple><span>Choose a project folder</span><small>or drop it anywhere on this page</small></label>
+      <p class="note">Folders are read on this device and never uploaded. No project code is run.</p>
+    </form>
+    <img src="samples/hero.webp" width="1100" height="786" alt="Three phones showing screens from a plant care app">
+  </div>
+
+  <section class="samples" aria-labelledby="samples-title">
+    <h2 id="samples-title">Finished samples</h2>
+    <p>Open one to see its page, cover and section, and try changing it.</p>
+    <ul>
+      <li><button type="button" data-sample="mockup-maker"><img src="samples/cover-mockup-maker.webp" width="960" height="600" alt="" loading="lazy"><b>Mockup Maker</b><span>A real website</span></button></li>
+      <li><button type="button" data-sample="garden"><img src="samples/cover-garden.webp" width="960" height="600" alt="" loading="lazy"><b>Pocket Garden</b><span>A phone app, made up for this sample</span></button></li>
+      <li><button type="button" data-sample="photo-sorter"><img src="samples/cover-photo-sorter.webp" width="960" height="600" alt="" loading="lazy"><b>Photo Sorter</b><span>A made-up tool with no pictures</span></button></li>
+    </ul>
+  </section>
+
+  <section class="how" aria-labelledby="how-title">
+    <h2 id="how-title">How to use it</h2>
+    <ol>
+      <li><b>Choose a project.</b> Paste a public GitHub link. For a private project, choose its folder.</li>
+      <li><b>Check what it found.</b> Change the words, pictures, links and colour until they are right.</li>
+      <li><b>Pick what to make.</b> The buttons above the preview switch between a page, a cover and a section.</li>
+      <li><b>Take it with you.</b> Download the page or cover, or copy the section's code.</li>
+    </ol>
+  </section>
+
+  <section class="makes" aria-labelledby="makes-title">
+    <h2 id="makes-title">What you can make</h2>
+    <dl>
+      <div><dt>A page</dt><dd>One HTML file with its pictures inside. Name it index.html and put it on any web host.</dd></div>
+      <div><dt>A cover</dt><dd>A 1600 × 1000 picture for a portfolio card or a post. It works even when a project has no pictures.</dd></div>
+      <div><dt>A section</dt><dd>A designed block for a website you already have, in three layouts. Copy the HTML, or install it as a React component.</dd></div>
+      <div><dt>From any project</dt><dd>Websites, phone and desktop apps, games, command-line tools and code libraries. Apps are shown through their screenshots, because they cannot run in a web page.</dd></div>
+    </dl>
+  </section>
+
+  <aside class="blender">
+    <h2>The laptop and phones are made in Blender</h2>
+    <p>They are 3D models, lit and rendered like product photos. More are coming. Want your own product or scene? You can ask for a custom Blender image, for a fee.</p>
+    <a class="button quiet" href="https://robert-showcase.vercel.app/#contact">Ask for a custom image</a>
+  </aside>
+</section>
+
+<main>
+  <section class="stage" aria-label="Preview">
+    <fieldset class="segments devices" aria-label="What to preview">
+      <label><input type="radio" name="device" value="1280" checked><span>Computer</span></label>
+      <label><input type="radio" name="device" value="390"><span>Phone</span></label>
+      <label><input type="radio" name="device" value="cover"><span>Cover</span></label>
+      <label><input type="radio" name="device" value="section"><span>Section</span></label>
+    </fieldset>
+    <div class="view"><iframe id="preview" title="Preview website" sandbox="allow-same-origin allow-scripts allow-forms allow-popups"></iframe><img id="cover" alt="Cover picture" hidden></div>
+    <p id="status" role="status"></p>
+  </section>
+
+  <div id="divider" role="separator" tabindex="0" aria-controls="panel" aria-label="Resize the panels" title="Drag to resize. Double-click to reset."></div>
+
+  <form id="panel" aria-label="Settings">
+    <div class="settings">
+      <details id="words-group" open>
+        <summary>Words</summary>
+        <div class="fields">
+          <label>Name <input name="title" type="text" maxlength="80"></label>
+          <label>Short description <textarea name="tagline" rows="2" maxlength="240"></textarea></label>
+          <label>About <textarea name="about" rows="5"></textarea></label>
+          <label>What it does, one per line <textarea name="highlights" rows="4"></textarea></label>
+          <label>Kind of project
+            <select name="kind">
+              <option value="website">Website</option>
+              <option value="phone app">Phone app</option>
+              <option value="desktop app">Desktop app</option>
+              <option value="game">Game</option>
+              <option value="command-line tool">Command-line tool</option>
+              <option value="code library">Code library</option>
+              <option value="project">Something else</option>
+            </select>
+          </label>
+          <label>Made by <input name="owner" type="text" maxlength="80"></label>
+        </div>
+      </details>
+
+      <details id="look-group" open>
+        <summary>Look</summary>
+        <div class="fields">
+          <fieldset class="segments" aria-label="Page style">
+            <label><input type="radio" name="look" value="colour" checked><span>Colour</span></label>
+            <label><input type="radio" name="look" value="light"><span>Light</span></label>
+            <label><input type="radio" name="look" value="dark"><span>Dark</span></label>
+          </fieldset>
+          <fieldset class="swatches" aria-label="Page colour">
+            <div id="colours"></div>
+            <label class="choice"><input type="radio" name="colour" value="custom"><span><i class="dot"></i>Own colour</span></label>
+            <div id="picker" class="picker" role="group" aria-label="Own page colour"></div>
+          </fieldset>
+        </div>
+      </details>
+
+      <details id="picture-group" open>
+        <summary>Pictures</summary>
+        <div class="fields">
+          <p id="picture-note"></p>
+          <ul id="pictures"></ul>
+          <label class="drop"><input id="files" type="file" accept="image/*" multiple><span>Add pictures</span><small>or drop them on this page</small></label>
+          <label class="check"><input name="laptop" type="checkbox"> <span>Show the main picture on a laptop</span></label>
+          <label class="check"><input name="phones" type="checkbox"> <span>Show tall pictures on phones</span></label>
+          <label class="check" id="icon-row"><input name="icon" type="checkbox"> <span>Show the app icon</span></label>
+        </div>
+      </details>
+
+      <details id="link-group" open>
+        <summary>Links</summary>
+        <div class="fields">
+          <label>Website <input name="site" type="text" inputmode="url" placeholder="example.com"></label>
+          <label>App store or download <input name="store" type="text" inputmode="url"></label>
+          <label>Code <input name="code" type="text" inputmode="url"></label>
+          <label class="check"><input name="live" type="checkbox"> <span>Show the website inside the page</span></label>
+          <p id="live-note"></p>
+        </div>
+      </details>
+
+      <details id="tool-group" open>
+        <summary>Made with</summary>
+        <div class="fields">
+          <label>Tools, with commas between <textarea name="tools" rows="2"></textarea></label>
+          <label class="check"><input name="languages" type="checkbox" checked> <span>Show the language bar</span></label>
+        </div>
+      </details>
+    </div>
+
+    <div class="download" data-for="page">
+      <p>One file that opens in any browser. Name it <b>index.html</b> to put it online.</p>
+      <button id="download" class="button" type="button">Download page</button>
+    </div>
+    <div class="download" data-for="cover">
+      <p>A 1600 × 1000 PNG for a portfolio card or a post.</p>
+      <button id="download-cover" class="button" type="button">Download cover</button>
+    </div>
+    <div class="download" data-for="section">
+      <fieldset class="segments" aria-label="Section layout">
+        <label><input type="radio" name="layout" value="side" checked><span>Side by side</span></label>
+        <label><input type="radio" name="layout" value="centre"><span>Centred</span></label>
+        <label><input type="radio" name="layout" value="card"><span>Card</span></label>
+      </fieldset>
+      <button id="copy-html" class="button" type="button">Copy HTML</button>
+      <button id="copy-react" class="button quiet" type="button">Copy React</button>
+      <button id="section-picture" class="button quiet" type="button">Save picture</button>
+      <details class="install">
+        <summary>Install the React component</summary>
+        <p>With <a href="https://ui.shadcn.com/docs/cli" target="_blank" rel="noopener">shadcn</a> set up in your project, run:</p>
+        <code id="install-command">npx shadcn@latest add https://robxc.github.io/project-previewer/r/project-section.json</code>
+        <div><button id="copy-install" class="button quiet" type="button">Copy command</button><a class="button quiet" href="r/project-section.tsx" download>Download it</a></div>
+      </details>
+    </div>
+  </form>
+</main>
+</body>
+</html>
