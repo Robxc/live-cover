@@ -4,7 +4,7 @@
 
 ![Covers made with the Project Previewer: Fornax Suites on a laptop, Cabra Malawi on three phones, and the Mockup Maker on a laptop](samples/preview.webp)
 
-Turns a GitHub link or a project folder into a designed preview page, a cover picture, or a section for a website you already have. Free, with no account. Folders are never uploaded, and no project code is run.
+Makes a preview page of your website or app that you can use in a portfolio or project gallery. Start from a GitHub link or a project folder, and download a page, a cover picture, or a section for a website you already have. Free, with no account. Folders are never uploaded, and no project code is run.
 
 ## Use it
 
