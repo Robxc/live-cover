@@ -55,13 +55,13 @@ try {
       </div>
       <p id="start-status" role="status"></p>
       <label class="drop"><input id="folder" type="file" webkitdirectory multiple><span>Choose a project folder</span><small>or drop it anywhere on this page</small></label>
-      <p class="note">Folders are read on this device and never uploaded. No project code is run.</p>
+      <p class="note">Folders are read on this device and never uploaded. Nothing is shared unless you approve it. No project code is run.</p>
     </form>
     <img src="samples/hero.webp" width="1100" height="786" alt="Three phones showing the Cabra Malawi website">
   </div>
 
   <section class="samples recent" id="recent" aria-labelledby="recent-title" hidden>
-    <h2 id="recent-title" tabindex="-1">Your recent previews</h2>
+    <h2 id="recent-title" tabindex="-1">Your previews</h2>
     <p>Kept in this browser only. Open one to carry on with it.</p>
     <ul></ul>
   </section>
@@ -74,6 +74,13 @@ try {
       <li><button type="button" data-sample="cabra-malawi"><img src="samples/cover-cabra-malawi.webp" width="960" height="600" alt="" loading="lazy"><b>Cabra Malawi</b><span>A company website, on phones</span></button></li>
       <li><button type="button" data-sample="mockup-maker"><img src="samples/cover-mockup-maker.webp" width="960" height="600" alt="" loading="lazy"><b>Mockup Maker</b><span>A free web tool, on a laptop</span></button></li>
     </ul>
+  </section>
+
+  <section class="samples recent" id="shared" aria-labelledby="shared-title" hidden>
+    <h2 id="shared-title" tabindex="-1">Recent previews</h2>
+    <p>Made with this tool, and shared here by their creators.</p>
+    <ul></ul>
+    <p id="shared-status" role="status"></p>
   </section>
 
   <section class="how" aria-labelledby="how-title">
@@ -190,7 +197,12 @@ try {
       </details>
     </div>
 
-    <label class="check keep"><input name="keep" type="checkbox"> <span>Show on my front page <small>Only you see it, in this browser</small></span></label>
+    <label class="check keep"><input name="keep" type="checkbox"> <span>Keep it on my front page <small>Only you see it, in this browser</small></span></label>
+    <details class="install share" id="share" hidden>
+      <summary>Show it to everyone</summary>
+      <p>Every visitor to this site will see the cover, name, short description and website or code link. Share only work you may show publicly. You can take it down from this browser at any time.</p>
+      <div><button id="share-now" class="button quiet" type="button">Approve and share</button><button id="unshare" class="button quiet" type="button" hidden>Take it down</button></div>
+    </details>
     <div class="download" data-for="page">
       <p>One file that opens in any browser. Name it <b>index.html</b> to put it online.</p>
       <button id="download" class="button" type="button">Download page</button>

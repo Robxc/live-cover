@@ -51,7 +51,13 @@ Sections use your site's own typeface and adjust to the space they are given.
 
 ### Keep recent previews
 
-Tick **Show on my front page** to keep a preview under **Your recent previews**, and open it later to carry on. It is off until you choose it. Up to six are kept, in your browser only: nobody else sees them, and clearing the browser's data removes them.
+Tick **Keep it on my front page** to keep a preview under **Your previews**, and open it later to carry on. It is off until you choose it. Up to six are kept, in your browser only: nobody else sees them, and clearing the browser's data removes them.
+
+### Show it to everyone
+
+Open **Show it to everyone** and choose **Approve and share** to put a preview under **Recent previews**, where every visitor sees it. Only its cover, name, short description, kind and link are sent. The newest six are shown.
+
+Whoever shared a preview can update it or take it down from the same browser. Visitors can report one, and three reports hide it.
 
 ## What it finds
 

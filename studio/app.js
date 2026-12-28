@@ -9,6 +9,7 @@ import { createPanels } from "./panels.js";
 import { preparePicture } from "./pictures.js";
 import { parseRepo } from "./read.js";
 import { allRecent, dropRecent, keepRecent, plain, readFields } from "./recent.js";
+import { isMine, listShared, report, share, unshare } from "./shared.js";
 import { sectionHtml, sectionProps, sectionReact } from "./section.js";
 import { createTheme } from "./theme.js";
 
@@ -268,6 +269,7 @@ function fill(found) {
 
 // A preview is kept only when the person asks. After that, every change is kept too.
 let kept = null;
+let shareId = null;
 let keepWaiting;
 function keepSoon() {
   clearTimeout(keepWaiting);
@@ -279,13 +281,9 @@ async function keep() {
   if (!id) return;
   const { title, accent } = current();
   const { pictures: _, icon: __, ...rest } = project;
-  const entry = { id, saved: Date.now(), title, kind: field.kind.value, accent, ownColour, project: structuredClone(rest), pictures: pictures.map(plain), icon: plain(icon), fields: readFields(panel.elements) };
+  const entry = { id, shareId, saved: Date.now(), title, kind: field.kind.value, accent, ownColour, project: structuredClone(rest), pictures: pictures.map(plain), icon: plain(icon), fields: readFields(panel.elements) };
   try {
-    const canvas = Object.assign(document.createElement("canvas"), { width: 960, height: 600 });
-    const ctx = canvas.getContext("2d");
-    ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(await drawCover(current()), 0, 0, 960, 600);
-    entry.cover = canvas.toDataURL("image/webp", 0.85);
+    entry.cover = (await smallCover(960)).toDataURL("image/webp", 0.85);
     // It may have been turned off, or another project opened, while the cover was drawn.
     if (kept !== id) return;
     await keepRecent(entry);
@@ -297,6 +295,88 @@ async function keep() {
   }
 }
 
+async function smallCover(width) {
+  const canvas = Object.assign(document.createElement("canvas"), { width, height: width * 0.625 });
+  const ctx = canvas.getContext("2d");
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(await drawCover(current()), 0, 0, canvas.width, canvas.height);
+  return canvas;
+}
+
+const card = (entry) => [Object.assign(new Image(960, 600), { src: entry.cover, alt: "" }), Object.assign(document.createElement("b"), { textContent: entry.title }), Object.assign(document.createElement("span"), { textContent: capital(entry.kind || "project") })];
+
+// Sharing with everyone is separate from keeping: it only happens when the creator approves it.
+let canShare = false;
+function showShare() {
+  const shared = Boolean(shareId) && isMine(shareId);
+  $("#share").hidden = !canShare || project?.sample;
+  $("#share-now").textContent = shared ? "Update the shared one" : "Approve and share";
+  $("#unshare").hidden = !shared;
+}
+async function showShared() {
+  try {
+    const list = await listShared();
+    canShare = true;
+    $("#shared").hidden = !list.length;
+    $("#shared ul").replaceChildren(
+      ...list.map((entry) => {
+        const item = document.createElement("li");
+        const link = entry.url && safeUrl(entry.url);
+        const face = document.createElement(link ? "a" : "div");
+        if (link) Object.assign(face, { href: link, target: "_blank", rel: "noopener noreferrer nofollow ugc", className: "card" });
+        face.append(...card(entry));
+        const own = isMine(entry.id);
+        item.append(face, button(own ? "Take down" : "Report", `${own ? "Take down" : "Report"} ${entry.title}`, async () => {
+          try {
+            await (own ? unshare(entry.id) : report(entry.id));
+            item.remove();
+            $("#shared-status").textContent = own ? "Taken down." : "Thank you. It is hidden once a few people report it.";
+            $("#shared-title").focus();
+          } catch {
+            $("#shared-status").textContent = "That did not work. Check your connection and try again.";
+          }
+        }));
+        return item;
+      }),
+    );
+  } catch {
+    // Without the list, the tool works as before.
+    $("#shared").hidden = true;
+  }
+  showShare();
+}
+$("#share-now").addEventListener("click", async ({ target }) => {
+  target.disabled = true;
+  const id = shareId ?? crypto.randomUUID();
+  status.textContent = "Sharing…";
+  try {
+    const { title, tagline, links: found } = current();
+    const canvas = await smallCover(640);
+    let cover = canvas.toDataURL("image/webp", 0.75);
+    if (cover.length > 90_000) cover = canvas.toDataURL("image/webp", 0.4);
+    const answer = await share(id, { title, tagline, kind: field.kind.value, url: safeUrl(found[0]?.url ?? ""), cover });
+    if (answer === "shared") {
+      shareId = id;
+      keepSoon();
+    }
+    status.textContent = { shared: "Shared. Everyone can see it on the front page now.", limit: "That is the most that can be shared today. Try again tomorrow." }[answer] ?? "It could not be shared. Try a shorter name, or another picture first.";
+  } catch {
+    status.textContent = "It could not be shared. Check your connection and try again.";
+  }
+  target.disabled = false;
+  showShare();
+});
+$("#unshare").addEventListener("click", async () => {
+  try {
+    await unshare(shareId);
+    status.textContent = "Taken down. Only you can see it now.";
+    $("#share-now").focus();
+  } catch {
+    status.textContent = "It could not be taken down. Check your connection and try again.";
+  }
+  showShare();
+});
+
 async function showRecent() {
   const list = await allRecent().catch(() => []);
   $("#recent").hidden = !list.length;
@@ -304,7 +384,7 @@ async function showRecent() {
     ...list.map((entry) => {
       const item = document.createElement("li");
       const opener = Object.assign(document.createElement("button"), { type: "button" });
-      opener.append(Object.assign(new Image(960, 600), { src: entry.cover, alt: "" }), Object.assign(document.createElement("b"), { textContent: entry.title }), Object.assign(document.createElement("span"), { textContent: capital(entry.kind) }));
+      opener.append(...card(entry));
       opener.addEventListener("click", () => openRecent(entry));
       item.append(opener, button("Remove", `Remove ${entry.title}`, async () => {
         await dropRecent(entry.id);
@@ -340,6 +420,8 @@ function openRecent(entry) {
   noteLive();
   showPictures();
   kept = entry.id;
+  shareId = entry.shareId ?? null;
+  showShare();
   field.keep.checked = true;
   fit();
   status.textContent = "Changes are kept on your front page.";
@@ -414,6 +496,8 @@ async function start(read, words) {
     document.body.classList.remove("starting");
     autoScroll.restart();
     fill(found);
+    shareId = null;
+    showShare();
     fit();
     sayFound(left, missed);
     startStatus.textContent = "";
@@ -453,6 +537,7 @@ $("#again").addEventListener("click", async () => {
   await keep();
   kept = null;
   await showRecent();
+  void showShared();
   document.body.classList.add("starting");
   $("#address").select();
 });
@@ -561,13 +646,14 @@ async function readSample(id) {
   const all = await fetch("samples/samples.json").then((response) => response.json());
   const open = (file) => () => fetch(`samples/${file}`).then((response) => response.blob());
   const { pictures: list, icon: mark, ...rest } = all[id];
-  return { ...rest, pictures: list.map(({ file, alt }) => ({ alt, open: open(file) })), icon: mark ? { open: open(mark) } : null };
+  return { ...rest, sample: true, pictures: list.map(({ file, alt }) => ({ alt, open: open(file) })), icon: mark ? { open: open(mark) } : null };
 }
 const openSample = (id) => start(() => readSample(id), "Opening the sample…");
 for (const button of document.querySelectorAll("[data-sample]")) button.addEventListener("click", () => openSample(button.dataset.sample));
 
 createPanels(fit);
 void showRecent();
+void showShared();
 
 // A link such as ?project=name/project opens straight into a preview.
 const sample = new URLSearchParams(location.search).get("sample");
