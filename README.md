@@ -49,6 +49,10 @@ Or copy [`project-section.tsx`](r/project-section.tsx) into `components`. It nee
 
 Sections use your site's own typeface and adjust to the space they are given.
 
+### Keep recent previews
+
+Tick **Show on my front page** to keep a preview under **Your recent previews**, and open it later to carry on. It is off until you choose it. Up to six are kept, in your browser only: nobody else sees them, and clearing the browser's data removes them.
+
 ## What it finds
 
 - **Name and description:** from the README and the project's own files.

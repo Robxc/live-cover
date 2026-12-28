@@ -8,6 +8,7 @@ import { buildPage, embedCode, safeUrl, when } from "./page.js";
 import { createPanels } from "./panels.js";
 import { preparePicture } from "./pictures.js";
 import { parseRepo } from "./read.js";
+import { allRecent, dropRecent, keepRecent, plain, readFields } from "./recent.js";
 import { sectionHtml, sectionProps, sectionReact } from "./section.js";
 import { createTheme } from "./theme.js";
 
@@ -159,6 +160,7 @@ let waiting = 0;
 function refresh() {
   clearTimeout(waiting);
   waiting = setTimeout(show, 120);
+  keepSoon();
 }
 
 // The preview is laid out at a real computer or phone width, then scaled to fit.
@@ -264,6 +266,86 @@ function fill(found) {
   showPictures();
 }
 
+// A preview is kept only when the person asks. After that, every change is kept too.
+let kept = null;
+let keepWaiting;
+function keepSoon() {
+  clearTimeout(keepWaiting);
+  if (kept) keepWaiting = setTimeout(keep, 900);
+}
+async function keep() {
+  clearTimeout(keepWaiting);
+  const id = kept;
+  if (!id) return;
+  const { title, accent } = current();
+  const { pictures: _, icon: __, ...rest } = project;
+  const entry = { id, saved: Date.now(), title, kind: field.kind.value, accent, ownColour, project: structuredClone(rest), pictures: pictures.map(plain), icon: plain(icon), fields: readFields(panel.elements) };
+  try {
+    const canvas = Object.assign(document.createElement("canvas"), { width: 960, height: 600 });
+    const ctx = canvas.getContext("2d");
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(await drawCover(current()), 0, 0, 960, 600);
+    entry.cover = canvas.toDataURL("image/webp", 0.85);
+    // It may have been turned off, or another project opened, while the cover was drawn.
+    if (kept !== id) return;
+    await keepRecent(entry);
+  } catch {
+    if (kept !== id) return;
+    kept = null;
+    field.keep.checked = false;
+    status.textContent = "This browser did not allow the preview to be kept. Download it instead.";
+  }
+}
+
+async function showRecent() {
+  const list = await allRecent().catch(() => []);
+  $("#recent").hidden = !list.length;
+  $("#recent ul").replaceChildren(
+    ...list.map((entry) => {
+      const item = document.createElement("li");
+      const opener = Object.assign(document.createElement("button"), { type: "button" });
+      opener.append(Object.assign(new Image(960, 600), { src: entry.cover, alt: "" }), Object.assign(document.createElement("b"), { textContent: entry.title }), Object.assign(document.createElement("span"), { textContent: capital(entry.kind) }));
+      opener.addEventListener("click", () => openRecent(entry));
+      item.append(opener, button("Remove", `Remove ${entry.title}`, async () => {
+        await dropRecent(entry.id);
+        await showRecent();
+        $($("#recent").hidden ? "#address" : "#recent-title").focus();
+      }));
+      return item;
+    }),
+  );
+}
+
+function openRecent(entry) {
+  reading += 1;
+  startStatus.textContent = "";
+  $("#find").removeAttribute("aria-busy");
+  icon = entry.icon;
+  pictures = entry.pictures.map((picture) => ({ ...picture }));
+  shownOnce = false;
+  document.body.classList.remove("starting");
+  autoScroll.restart();
+  fill(entry.project);
+  for (const [name, value] of Object.entries(entry.fields)) {
+    if (!field[name] || name === "colour") continue;
+    if (typeof value === "boolean") field[name].checked = value;
+    else field[name].value = value;
+  }
+  field.colour.value = entry.fields.colour ?? "custom";
+  if (field.colour.value !== entry.accent) {
+    field.colour.value = "custom";
+    picker.set(entry.accent);
+  }
+  ownColour = entry.ownColour;
+  noteLive();
+  showPictures();
+  kept = entry.id;
+  field.keep.checked = true;
+  fit();
+  status.textContent = "Changes are kept on your front page.";
+  void show();
+}
+
 async function openPicture({ open, alt = "" }) {
   try {
     return { ...(await preparePicture(await open())), alt };
@@ -327,6 +409,8 @@ async function start(read, words) {
     opened = true;
     pictures = early.sort((a, b) => a.order - b.order).map((picture, index) => ({ ...picture, shown: index < mostShown }));
     shownOnce = false;
+    kept = null;
+    field.keep.checked = false;
     document.body.classList.remove("starting");
     autoScroll.restart();
     fill(found);
@@ -364,8 +448,11 @@ $("#folder").addEventListener("change", ({ target }) => {
   target.value = "";
   if (files.length) void start(() => fromList(files), "Reading the folder…");
 });
-$("#again").addEventListener("click", () => {
+$("#again").addEventListener("click", async () => {
   reading += 1;
+  await keep();
+  kept = null;
+  await showRecent();
   document.body.classList.add("starting");
   $("#address").select();
 });
@@ -392,7 +479,15 @@ $("#files").addEventListener("change", async ({ target }) => {
 
 panel.addEventListener("submit", (event) => event.preventDefault());
 panel.addEventListener("input", (event) => {
-  if (event.target.type === "file") return;
+  if (event.target.type === "file" || event.target.id === "embed-address") return;
+  if (event.target.name === "keep") {
+    const id = kept;
+    kept = event.target.checked ? crypto.randomUUID?.() ?? String(Date.now()) : null;
+    status.textContent = kept ? "Kept on your front page. Changes are kept too." : "Taken off your front page.";
+    if (kept) void keep();
+    else if (id) void dropRecent(id);
+    return;
+  }
   autoScroll.stop();
   if (event.target.name === "colour" || event.target.closest("#picker")) ownColour = true;
   if (event.target.name === "kind") showPictures();
@@ -472,6 +567,7 @@ const openSample = (id) => start(() => readSample(id), "Opening the sample…");
 for (const button of document.querySelectorAll("[data-sample]")) button.addEventListener("click", () => openSample(button.dataset.sample));
 
 createPanels(fit);
+void showRecent();
 
 // A link such as ?project=name/project opens straight into a preview.
 const sample = new URLSearchParams(location.search).get("sample");

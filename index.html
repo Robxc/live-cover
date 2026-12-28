@@ -60,6 +60,12 @@ try {
     <img src="samples/hero.webp" width="1100" height="786" alt="Three phones showing the Cabra Malawi website">
   </div>
 
+  <section class="samples recent" id="recent" aria-labelledby="recent-title" hidden>
+    <h2 id="recent-title" tabindex="-1">Your recent previews</h2>
+    <p>Kept in this browser only. Open one to carry on with it.</p>
+    <ul></ul>
+  </section>
+
   <section class="samples" aria-labelledby="samples-title">
     <h2 id="samples-title">Finished samples</h2>
     <p>Open one to see its page, cover and section, and try changing it.</p>
@@ -184,6 +190,7 @@ try {
       </details>
     </div>
 
+    <label class="check keep"><input name="keep" type="checkbox"> <span>Show on my front page <small>Only you see it, in this browser</small></span></label>
     <div class="download" data-for="page">
       <p>One file that opens in any browser. Name it <b>index.html</b> to put it online.</p>
       <button id="download" class="button" type="button">Download page</button>
