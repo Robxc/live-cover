@@ -14,7 +14,7 @@ Keeps the previews that creators choose to show to everyone. One Cloudflare Page
 [`pictures.js`](pictures.js) pictures a public website from top to bottom with [Cloudflare's browser](https://developers.cloudflare.com/browser-run/). It is a separate Worker, `live-cover-pictures`, and keeps nothing.
 
 1. In this folder, run `npx wrangler deploy` and sign in.
-2. Put the Worker's address in `own` in [`studio/site.js`](../studio/site.js). Until then the tool uses Microlink.
+2. Put the Worker's address in `service` in [`studio/site.js`](../studio/site.js). To run the tool on another site, add that site to `origins` in `pictures.js`.
 
 The free plan gives 10 minutes of browser time a day and one picture every 10 seconds, for everyone together. Past that it stops until the next day, and nothing is charged. The tool then falls back to screenshots or words.
 

@@ -4,8 +4,10 @@
 import { ReadError } from "./github.js";
 import { plain, tidyName } from "./read.js";
 
-// The tool's own service, kept in cloudflare/pictures.js. While this is empty, Microlink's free one stands in.
-const own = "";
+// The small program in cloudflare/pictures.js.
+const service = "https://live-cover-pictures.iamjohn-roberts12.workers.dev";
+// It takes one picture every 10 seconds, for everyone together.
+const turn = 11_000;
 
 /** Addresses only the owner can open are never sent. */
 export function canPicture(address) {
@@ -22,24 +24,16 @@ export async function pictureSite(address) {
   if (!canPicture(address)) throw new Error("not public");
   const { origin, pathname } = new URL(address);
   // Anything after "?" or "#" can hold private values, so it is left off.
-  const site = origin + pathname;
-  const get = async (url, options) => {
-    const response = await fetch(url, { ...options, signal: AbortSignal.timeout(60_000), referrerPolicy: "no-referrer" });
-    if (!response.ok) throw new Error(response.status === 429 ? "limit" : "failed");
-    return response;
-  };
-  if (own) {
-    const { title, description, picture } = await (await get(own, { method: "POST", body: site })).json();
-    if (!/^data:image\/(webp|png|jpeg);base64,/.test(picture)) throw new Error("failed");
-    return { title, description, picture: await (await fetch(picture)).blob() };
+  const ask = () => fetch(service, { method: "POST", body: origin + pathname, signal: AbortSignal.timeout(60_000), referrerPolicy: "no-referrer" });
+  let response = await ask();
+  if (response.status === 429) {
+    await new Promise((done) => setTimeout(done, turn));
+    response = await ask();
   }
-  const query = new URLSearchParams({ url: site, screenshot: "true", "screenshot.fullPage": "true", meta: "true", "viewport.width": "1440", "viewport.height": "900", "viewport.deviceScaleFactor": "1" });
-  const { data, statusCode } = await (await get(`https://api.microlink.io/?${query}`)).json();
-  // The website's own "not found" page is not worth a picture.
-  if (statusCode >= 400) throw new Error("failed");
-  const found = new URL(data.screenshot.url);
-  if (found.protocol !== "https:" || !/(^|\.)microlink\.io$/.test(found.hostname)) throw new Error("failed");
-  return { title: data.title, description: data.description, picture: await (await get(found)).blob() };
+  if (!response.ok) throw new Error(response.status === 429 ? "limit" : "failed");
+  const { title, description, picture } = await response.json();
+  if (!/^data:image\/(webp|png|jpeg);base64,/.test(picture)) throw new Error("failed");
+  return { title, description, picture: await (await fetch(picture)).blob() };
 }
 
 /** A website's address, with or without "https://" in front. Empty when it is not one. */
