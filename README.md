@@ -6,6 +6,26 @@
 
 Makes a preview page of your website or app that you can use in a portfolio or project gallery. Start from a GitHub link or a project folder, and download a page, a cover picture, or a section for a website you already have. Free, with no account. Folders are never uploaded, and no project code is run.
 
+## What is a project preview?
+
+A project preview is a short, designed introduction to something you built. It shows the name, what it does, pictures of it on a laptop or phones, and links to try it or see the code. Think of it as the cover of a book: it helps people decide to look inside.
+
+## Why does your project need one?
+
+Many good projects are passed over because people can't tell what they are. A page of code or a bare link doesn't show much, and not everyone will install an app or read a long README to find out.
+
+- **People see what you built straight away.** They don't need to run it, sign up or read code.
+- **Everyone can follow it.** Clients and employers who don't write code can still understand your work.
+- **Work that is hard to share can still be shown.** Phone apps, private projects and unfinished ideas can be shown through screenshots, without giving out the code.
+- **Your projects look like they belong together.** Each one gets the same care, so your portfolio is easier to look through.
+- **It saves time.** The tool finds the words, pictures and colours in your project, so you start with a finished layout and only change what you want.
+
+It is useful for developers, designers, students, freelancers and teams, whether you have one project or twenty.
+
+**Example:** you built a phone app for a class. Your portfolio only has a GitHub link, so visitors see a list of files. With a preview, they see the app on phones, one sentence about what it does, and a button to open it.
+
+Only need a picture of a design on a laptop, poster, mug or sign? Use the [Mockup Maker](https://robxc.github.io/mockup-maker/).
+
 ## Use it
 
 1. **Choose a project.** Paste a public GitHub link. For a private project, choose its folder.
