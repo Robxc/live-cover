@@ -94,7 +94,7 @@ export type ProjectSectionProps = {
 
 const css = ${JSON.stringify(sectionCss)};
 
-/** A project shown as a section. Made with Project Previewer. MIT licence. */
+/** A project shown as a section. Made with Live Cover. MIT licence. */
 export function ProjectSection({
   title,
   tagline,

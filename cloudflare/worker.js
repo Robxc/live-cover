@@ -1,4 +1,4 @@
-// Project Previewer: keeps the public list of previews that their creators chose to share.
+// Live Cover: keeps the public list of previews that their creators chose to share.
 // Runs on Cloudflare Pages with a D1 database bound as DB. Set up with schema.sql.
 
 const origins = ["https://robxc.github.io", "http://localhost:4310"];

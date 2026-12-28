@@ -1,6 +1,6 @@
 # The shared list
 
-Keeps the previews that creators choose to show to everyone. One Cloudflare Pages project and one D1 database, both named `project-previewer`, on the free plan.
+Keeps the previews that creators choose to show to everyone. One Cloudflare Pages project and one D1 database, both named `project-previewer` (the tool's first name), on the free plan.
 
 ## Set it up
 
@@ -11,7 +11,7 @@ Keeps the previews that creators choose to show to everyone. One Cloudflare Page
 
 ## The website pictures
 
-[`pictures.js`](pictures.js) pictures a public website from top to bottom with [Cloudflare's browser](https://developers.cloudflare.com/browser-run/). It is a separate Worker, `project-previewer-pictures`, and keeps nothing.
+[`pictures.js`](pictures.js) pictures a public website from top to bottom with [Cloudflare's browser](https://developers.cloudflare.com/browser-run/). It is a separate Worker, `live-cover-pictures`, and keeps nothing.
 
 1. In this folder, run `npx wrangler deploy` and sign in.
 2. Put the Worker's address in `own` in [`studio/site.js`](../studio/site.js). Until then the tool uses Microlink.

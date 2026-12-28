@@ -1,5 +1,5 @@
 {
-  "name": "project-previewer",
+  "name": "live-cover",
   "version": "1.0.0",
   "private": true,
   "description": "Turns a GitHub link or a project folder into a small preview website.",

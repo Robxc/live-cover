@@ -1,6 +1,6 @@
 {
   // The website picture service. "npx wrangler deploy" in this folder puts it online.
-  "name": "project-previewer-pictures",
+  "name": "live-cover-pictures",
   "main": "pictures.js",
   "compatibility_date": "2026-11-01",
   "workers_dev": true,

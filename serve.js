@@ -27,4 +27,4 @@ createServer(async (request, response) => {
   } catch {
     response.writeHead(404).end("Not found");
   }
-}).listen(port, "127.0.0.1", () => console.log(`Project Previewer is on http://localhost:${port}`));
+}).listen(port, "127.0.0.1", () => console.log(`Live Cover is on http://localhost:${port}`));

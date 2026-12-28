@@ -1,8 +1,8 @@
-# Project Previewer
+# Live Cover
 
-**[Open the Project Previewer](https://robxc.github.io/project-previewer/)**
+**[Open Live Cover](https://robxc.github.io/live-cover/)**
 
-![Covers made with the Project Previewer: Fornax Suites on a laptop, Cabra Malawi on three phones, and the Mockup Maker on a laptop](samples/preview.webp)
+![Covers made with Live Cover: Fornax Suites on a laptop, Cabra Malawi on three phones, and the Mockup Maker on a laptop](samples/preview.webp)
 
 Makes a cover of your website or app that scrolls by itself, for a portfolio or project gallery. Start from a GitHub link, a live website or a project folder, and download a page, a cover as a picture or video, or a section for a website you already have. Free, with no account. Folders are never uploaded, and no project code is run.
 
@@ -37,7 +37,7 @@ Only need a picture of a design on a laptop, poster, mug or sign? Use the [Mocku
 3. **Pick what to make.** Switch between a page, a cover and a section above the preview. The laptop or phone screens scroll by themselves. Press **Pause scroll** to stop them.
 4. **Take it with you.** Download the page or cover, or copy the section's code.
 
-Not sure what to expect? Open a sample from Robert's portfolio: [Fornax Suites](https://robxc.github.io/project-previewer/?sample=fornax-suites), [Cabra Malawi](https://robxc.github.io/project-previewer/?sample=cabra-malawi) or the [Mockup Maker](https://robxc.github.io/project-previewer/?sample=mockup-maker).
+Not sure what to expect? Open a sample from Robert's portfolio: [Fornax Suites](https://robxc.github.io/live-cover/?sample=fornax-suites), [Cabra Malawi](https://robxc.github.io/live-cover/?sample=cabra-malawi) or the [Mockup Maker](https://robxc.github.io/live-cover/?sample=mockup-maker).
 
 To link straight to a preview, add the project to the address: `?project=name/project` or `?project=yoursite.com`.
 
@@ -76,7 +76,7 @@ Copied sections and downloaded covers are separate copies, so they do not update
 **React:** with [shadcn](https://ui.shadcn.com/docs/cli) set up, install the component once:
 
 ```sh
-npx shadcn@latest add https://robxc.github.io/project-previewer/r/project-section.json
+npx shadcn@latest add https://robxc.github.io/live-cover/r/project-section.json
 ```
 
 Or copy [`project-section.tsx`](r/project-section.tsx) into `components`. It needs nothing else. Then choose **Copy React**, paste the code where you want the section, and put the picture in `public`.

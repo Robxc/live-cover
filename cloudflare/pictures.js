@@ -1,4 +1,4 @@
-// Project Previewer: pictures a public website from top to bottom, so its cover can scroll through it,
+// Live Cover: pictures a public website from top to bottom, so its cover can scroll through it,
 // and reads the name and description the website gives itself.
 // A Cloudflare Worker on the free plan, with a browser bound as BROWSER. Nothing is kept.
 
