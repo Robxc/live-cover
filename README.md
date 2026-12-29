@@ -2,6 +2,8 @@
 
 **[Open Live Cover](https://robxc.github.io/live-cover/)**
 
+[![Tests](https://github.com/Robxc/live-cover/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/Robxc/live-cover/actions/workflows/tests.yml)
+
 ![Covers made with Live Cover: Fornax Suites on a laptop, Cabra Malawi on three phones, and the Mockup Maker on a laptop](samples/preview.webp)
 
 Makes a cover of your website or app that scrolls by itself, for a portfolio or project gallery. Start from a GitHub link, a live website or a project folder, and download a page, a cover as a picture or video, or a section for a website you already have. Free, with no account. Folders are never uploaded, and no project code is run.
@@ -134,12 +136,23 @@ Want your own product or scene? You can [ask for a custom Blender image](https:/
 
 ## Run it yourself
 
-You need Node.js 21 or newer. There is nothing to install.
+Use Node.js 22 or 24 (both tested automatically). There is nothing to install.
 
 ```sh
+git clone https://github.com/Robxc/live-cover.git
+cd live-cover
 npm start
+```
+
+Open [http://localhost:4310](http://localhost:4310) in your browser. The server must stay running while you use the local preview; press Ctrl+C to stop it.
+
+To run the automated tests, open another terminal in the project folder:
+
+```sh
 npm test
 ```
+
+GitHub Actions also runs these tests on pull requests and pushes to `main`, using both Node.js 22 and 24. See the [test workflow](https://github.com/Robxc/live-cover/actions/workflows/tests.yml) for results.
 
 After changing the section design, run `npm run registry` to update the installable component.
 
