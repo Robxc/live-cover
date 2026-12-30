@@ -8,9 +8,9 @@
 
 Makes a cover of your website or app that scrolls by itself, for a portfolio or project gallery. Start from a GitHub link, a live website or a project folder, and download a page, a cover as a picture or video, or a section for a website you already have. Free, with no account. Folders are never uploaded, and no project code is run.
 
-## What is a project preview?
+## What is Live Cover?
 
-A project preview is an interactive cover for your website or app. Your project sits on a laptop, phones, a vintage TV, a billboard or another screen, and it scrolls through the project by itself, from the top down, then starts again.
+Live Cover is a free tool for creating interactive covers of your website or app. Your project appears on a laptop, phone, vintage TV, billboard or another screen. The cover scrolls from top to bottom, then starts again.
 
 Visitors can take over at any time. They can pause it, scroll the page, open the links, and use the real website inside the preview if you turn that on and the site allows it.
 
