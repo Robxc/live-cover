@@ -156,6 +156,8 @@ GitHub Actions also runs these tests on pull requests and pushes to `main`, usin
 
 After changing the section design, run `npm run registry` to update the installable component.
 
+After adding or changing a device, open [http://localhost:4310/devices/frames.html](http://localhost:4310/devices/frames.html) in Chrome and save its files in `devices`. They let a preview open without cutting the screen out each time.
+
 ## Credits
 
 Designed and built by [Robert](https://robert-showcase.vercel.app). Uses the [Archivo](https://fonts.google.com/specimen/Archivo) typeface under the [Open Font License](fonts/OFL.txt). Room light and reflections come from [Poly Haven](https://polyhaven.com) (CC0).

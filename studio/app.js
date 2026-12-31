@@ -1,7 +1,8 @@
 import { createAutoScroll } from "./autoscroll.js";
 import { createPicker } from "./colour.js";
 import { drawCover, filmCover, openCover } from "./cover.js";
-import { isLong, isTall, mounted, moving, phonesFor, scene, screens } from "./device.js";
+import { expect, isLong, isTall, mounted, moving, phonesFor, scene, screens } from "./device.js";
+import { addressOf, drawn, once } from "./files.js";
 import { fromEntry, fromHandle, fromList } from "./folder.js";
 import { ReadError, readGitHub } from "./github.js";
 import { glide } from "./glide.js";
@@ -101,9 +102,14 @@ function matchScreen() {
   else if (lead && chosen && lead.height / lead.width >= 1.6 && !lead.cutout) lead.desktop = !isUpright();
 }
 
-/** Puts the pictures on their devices, which the page needs before it is built. */
-async function dressed() {
+/**
+ * Puts the pictures on their devices, which the page needs before it is built. The preview uses quick
+ * copies. A `finished` page gets the full-quality files.
+ */
+async function dressed(finished = false) {
   const now = { ...(await withRoll(current())) };
+  const sourced = async (picture) => picture && { ...picture, src: await addressOf(picture, finished) };
+  now.icon = await sourced(now.icon);
   const lead = now.pictures[0];
   const tall = now.pictures.filter(isTall);
   const inLead = lead && isTall(lead) ? phonesFor(Math.min(3, tall.length), now.upright) : [];
@@ -111,20 +117,28 @@ async function dressed() {
     now.pictures.map(async (picture) => {
       const name = isTall(picture) ? now.upright && !picture.cutout && (inLead[tall.indexOf(picture)] ?? now.upright) : (picture === lead || isLong(picture)) && now.wide;
       const move = now.glides && (name || isLong(picture)) ? await moving(picture, name) : null;
-      if (move) return { ...picture, moving: { ...move, width: move.strip.width, height: move.strip.height } };
-      if (!name) return picture;
-      const { src, width, height } = await mounted(picture, name);
-      return { ...picture, mounted: { src, width, height } };
+      if (move) {
+        const [strip, frame] = await Promise.all([sourced(move), sourced(move.frame)]);
+        return { ...picture, moving: { ...strip, frame, width: move.strip.width, height: move.strip.height } };
+      }
+      return name ? { ...picture, mounted: await sourced(await mounted(picture, name)) } : sourced(picture);
     }),
   );
   return now;
 }
 
+// Once the person pauses, the finished files are made in the background, so a download is ready sooner.
+let readying = 0;
+function getReady() {
+  clearTimeout(readying);
+  readying = setTimeout(() => dressed(true).catch(() => {}), 1500);
+}
+
 const fileName = () => field.title.value.trim().toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "project";
 
 /** The section's picture: the devices on a clear background, at a size that suits a web page. */
-async function sectionPicture() {
-  const shown = await scene(await withRoll(current()));
+async function sectionPicture(fine = false) {
+  const shown = await scene({ ...(await withRoll(current())), fine });
   if (!shown) return null;
   const image = shown.canvas;
   const [w, h] = [image.naturalWidth ?? image.width, image.naturalHeight ?? image.height];
@@ -135,17 +149,22 @@ async function sectionPicture() {
   ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
   return canvas;
 }
-async function section(source) {
-  const canvas = await sectionPicture();
-  const image = canvas && { src: source ?? canvas.toDataURL("image/webp", 0.88), width: canvas.width, height: canvas.height, alt: current().pictures[0]?.alt || `${current().title} on screen` };
+async function section(src, drawnAlready) {
+  const canvas = drawnAlready ?? (await sectionPicture());
+  const image = canvas && { src, width: canvas.width, height: canvas.height, alt: current().pictures[0]?.alt || `${current().title} on screen` };
   return sectionProps(current(), image, field.layout.value);
 }
+let sectionShown = "";
 async function showSection(turn) {
-  const [html, font] = [sectionHtml(await section()), await typeface];
-  if (turn !== showTurn) return;
+  const canvas = await sectionPicture();
+  const picture = canvas ? await drawn(canvas, 0.88, true).quick() : "";
+  const [html, font] = [sectionHtml(await section(picture, canvas)), await typeface];
+  if (turn !== showTurn) return URL.revokeObjectURL(picture);
+  URL.revokeObjectURL(sectionShown);
+  sectionShown = picture;
   shownOnce = false;
   // Links do nothing here, so a click cannot replace the preview.
-  frame.srcdoc = `<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'"><style>@font-face{font-family:Archivo;src:url(${font});font-weight:100 900;font-stretch:62% 125%}body{margin:0;display:grid;align-content:center;justify-items:stretch;min-height:100vh;background:#fff;font:400 17px/1.6 Archivo,sans-serif}.pv-card{width:calc(100% - 40px);margin-inline:auto}a{pointer-events:none}</style><title>Section</title>${html}</html>`;
+  frame.srcdoc = `<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src blob:; font-src data:; style-src 'unsafe-inline'"><style>@font-face{font-family:Archivo;src:url(${font});font-weight:100 900;font-stretch:62% 125%}body{margin:0;display:grid;align-content:center;justify-items:stretch;min-height:100vh;background:#fff;font:400 17px/1.6 Archivo,sans-serif}.pv-card{width:calc(100% - 40px);margin-inline:auto}a{pointer-events:none}</style><title>Section</title>${html}</html>`;
 }
 
 // Only the parts that changed are swapped, so the preview does not jump or reload a live site.
@@ -153,11 +172,13 @@ let shownOnce = false;
 let showTurn = 0;
 async function show() {
   const turn = ++showTurn;
+  clearTimeout(readying);
   if (device() === "cover") return showCover();
   if (device() === "section") return showSection(turn);
   const now = await dressed();
-  const page = buildPage(now, await typeface);
+  const page = buildPage(now, await typeface, { preview: true });
   if (turn !== showTurn) return;
+  getReady();
   const screens = now.pictures.some((picture) => picture.moving);
   if (!ownScroll) field.scrolls.checked = !screens;
   autoScroll.show({ page: field.scrolls.checked, screens });
@@ -260,9 +281,11 @@ function showPictures(focus) {
     ...pictures.map((picture, index) => {
       const name = picture.alt || `picture ${index + 1}`;
       const item = document.createElement("li");
+      const small = Object.assign(new Image(), { alt: "" });
+      addressOf(picture).then((src) => { small.src = src; }, () => {});
       item.classList.toggle("shown", picture.shown);
       item.append(
-        Object.assign(new Image(), { src: picture.src, alt: "" }),
+        small,
         button(picture.shown ? "Hide" : "Show", `${picture.shown ? "Hide" : "Show"} ${name}`, () => {
           picture.shown = !picture.shown;
           showPictures([index, 0]);
@@ -347,8 +370,11 @@ async function keep() {
   if (!id) return;
   const { title, accent } = current();
   const { pictures: _, icon: __, ...rest } = project;
-  const entry = { id, shareId, saved: Date.now(), title, kind: field.kind.value, accent, ownColour, ownScroll, ownScreen, project: structuredClone(rest), pictures: pictures.map(plain), icon: plain(icon), fields: readFields(panel.elements) };
+  const entry = { id, shareId, saved: Date.now(), title, kind: field.kind.value, accent, ownColour, ownScroll, ownScreen, project: structuredClone(rest), fields: readFields(panel.elements) };
+  const [shownNow, iconNow] = [pictures, icon];
   try {
+    const stored = async (picture) => picture && plain({ ...picture, src: await addressOf(picture, true) });
+    [entry.icon, ...entry.pictures] = await Promise.all([iconNow, ...shownNow].map(stored));
     entry.cover = (await smallCover(960)).toDataURL("image/webp", 0.85);
     // It may have been turned off, or another project opened, while the cover was drawn.
     if (kept !== id) return;
@@ -496,9 +522,9 @@ function openRecent(entry) {
   void show();
 }
 
-async function openPicture({ open, alt = "", desktop }) {
+async function openPicture({ open, alt = "", desktop, prepared }) {
   try {
-    const picture = await preparePicture(await open());
+    const picture = await preparePicture(await open(), { prepared });
     return { ...picture, alt, desktop: desktop ?? picture.desktop };
   } catch {
     return null;
@@ -555,8 +581,10 @@ async function start(read, words) {
   startStatus.className = "";
   startStatus.textContent = words;
   $("#find").setAttribute("aria-busy", "true");
+  expect();
   try {
     const found = await read();
+    if (turn === reading) expect(found.screens ?? (found.kind === "phone app" ? phonesFor(3) : ["laptop"]));
     startStatus.textContent = found.pictures.length ? "Opening its pictures…" : words;
     let left = found.pictures.length;
     let missed = 0;
@@ -575,9 +603,10 @@ async function start(read, words) {
       if (opened) sayFound(left, missed);
     });
     // The lead picture and icon set the look, so they get a head start. The rest arrive while you work.
-    const headStart = new Promise((done) => setTimeout(done, 6000));
+    const headStart = new Promise((done) => setTimeout(done, found.sample ? 30_000 : 6000));
     const ownIcon = found.icon ? openPicture(found.icon) : null;
-    await Promise.race([Promise.all([loads[0], ownIcon]), headStart]);
+    // A sample is opened whole, because all of its pictures arrive together.
+    await Promise.race([Promise.all([...(found.sample ? loads : loads.slice(0, 1)), ownIcon]), headStart]);
     if (turn !== reading) return;
     icon = await Promise.race([ownIcon, headStart]) ?? null;
     if (turn !== reading) return;
@@ -604,6 +633,7 @@ async function start(read, words) {
     if (turn !== reading) return;
     startStatus.className = "problem";
     startStatus.textContent = error instanceof ReadError ? error.message : "That project could not be read. Try choosing its folder.";
+    if (!document.body.classList.contains("starting")) status.textContent = "The preview could not be drawn. Check your connection, then press New and try again.";
   } finally {
     if (turn === reading) $("#find").removeAttribute("aria-busy");
   }
@@ -688,7 +718,7 @@ panel.addEventListener("input", (event) => {
 });
 
 $("#screens").innerHTML = [...Object.entries(screens), ["plain", { label: "No device" }]]
-  .map(([name, { label }]) => `<label class="tile"><input type="radio" name="screen" value="${name}"><span>${name === "plain" ? "<i></i>" : `<img src="devices/thumb-${name}.webp" width="160" height="120" alt="">`}${label}</span></label>`)
+  .map(([name, { label }]) => `<label class="tile"><input type="radio" name="screen" value="${name}"><span>${name === "plain" ? "<i></i>" : `<img src="devices/thumb-${name}.webp" width="160" height="120" alt="" loading="lazy">`}${label}</span></label>`)
   .join("");
 
 const carriesFiles = (event) => event.dataTransfer?.types.includes("Files");
@@ -719,7 +749,7 @@ function save(file, ending) {
   setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
 }
 $("#download-cover").addEventListener("click", async () => {
-  const canvas = await drawCover(await withRoll(current()));
+  const canvas = await drawCover({ ...(await withRoll(current())), fine: true });
   save(await new Promise((done) => canvas.toBlob(done, "image/png")), "-cover.png");
   status.textContent = "Cover downloaded.";
 });
@@ -727,7 +757,7 @@ $("#film-cover").addEventListener("click", async ({ target }) => {
   target.disabled = filming = true;
   status.textContent = "Filming the cover. Keep this tab open for about 12 seconds…";
   try {
-    const { file, ending } = await filmCover(await openCover(await withRoll(current())));
+    const { file, ending } = await filmCover(await openCover({ ...(await withRoll(current())), fine: true }));
     save(file, `-cover${ending}`);
     status.textContent = "Moving cover downloaded. Use it where a site takes a video.";
   } catch {
@@ -735,9 +765,16 @@ $("#film-cover").addEventListener("click", async ({ target }) => {
   }
   target.disabled = filming = false;
 });
-$("#download").addEventListener("click", async () => {
-  save(new Blob([buildPage(await dressed(), await typeface, { scroll: field.scrolls.checked, finished: true })], { type: "text/html" }), "-preview.html");
-  status.textContent = "Downloaded. Open the file to see the finished page.";
+$("#download").addEventListener("click", async ({ target }) => {
+  target.disabled = true;
+  status.textContent = "Making the page…";
+  try {
+    save(new Blob([buildPage(await dressed(true), await typeface, { scroll: field.scrolls.checked, finished: true })], { type: "text/html" }), "-preview.html");
+    status.textContent = "Downloaded. Open the file to see the finished page.";
+  } catch {
+    status.textContent = "The page could not be made. Check your connection and try again.";
+  }
+  target.disabled = false;
 });
 
 async function copy(text, said) {
@@ -759,20 +796,25 @@ $("#copy-html").addEventListener("click", async () => copy(sectionHtml(await sec
 $("#copy-react").addEventListener("click", async () => copy(sectionReact(await section(`/${fileName()}.webp`)), `React code copied. Install the component first.${pictureNote()}`));
 $("#copy-install").addEventListener("click", () => copy($("#install-command").textContent, "Command copied. Run it in your project's folder."));
 $("#section-picture").addEventListener("click", async () => {
-  const canvas = await sectionPicture();
+  const canvas = await sectionPicture(true);
   if (!canvas) return void (status.textContent = "This project has no pictures, so the section uses words only.");
   save(await new Promise((done) => canvas.toBlob(done, "image/webp", 0.9)), ".webp");
   status.textContent = "Picture saved. Put it beside your page, or in React's public folder.";
 });
 
+const samples = once(async () => (await fetch("samples/samples.json")).json());
 async function readSample(id) {
-  const all = await fetch("samples/samples.json").then((response) => response.json());
+  const all = await samples();
   const open = (file) => () => fetch(`samples/${file}`).then((response) => response.blob());
   const { pictures: list, icon: mark, ...rest } = all[id];
-  return { ...rest, sample: true, pictures: list.map(({ file, alt }) => ({ alt, open: open(file) })), icon: mark ? { open: open(mark) } : null };
+  return { ...rest, sample: true, pictures: list.map(({ file, alt }) => ({ alt, open: open(file), prepared: true })), icon: mark ? { open: open(mark) } : null };
 }
 const openSample = (id) => start(() => readSample(id), "Opening the sample…");
-for (const button of document.querySelectorAll("[data-sample]")) button.addEventListener("click", () => openSample(button.dataset.sample));
+for (const button of document.querySelectorAll("[data-sample]")) {
+  button.addEventListener("click", () => openSample(button.dataset.sample));
+  // The list is small, so it is fetched as soon as someone reaches for a sample.
+  for (const name of ["pointerenter", "focus"]) button.addEventListener(name, () => samples().catch(() => {}), { once: true });
+}
 
 createPanels(fit);
 void showRecent();

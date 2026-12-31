@@ -16,6 +16,25 @@ try {
 } catch {}
 </script>
 <link rel="stylesheet" href="studio/app.css">
+<link rel="modulepreload" href="studio/autoscroll.js">
+<link rel="modulepreload" href="studio/colour.js">
+<link rel="modulepreload" href="studio/cover.js">
+<link rel="modulepreload" href="studio/device.js">
+<link rel="modulepreload" href="studio/files.js">
+<link rel="modulepreload" href="studio/folder.js">
+<link rel="modulepreload" href="studio/github.js">
+<link rel="modulepreload" href="studio/glide.js">
+<link rel="modulepreload" href="studio/page.js">
+<link rel="modulepreload" href="studio/panels.js">
+<link rel="modulepreload" href="studio/pictures.js">
+<link rel="modulepreload" href="studio/read.js">
+<link rel="modulepreload" href="studio/recent.js">
+<link rel="modulepreload" href="studio/roll.js">
+<link rel="modulepreload" href="studio/section.js">
+<link rel="modulepreload" href="studio/shared.js">
+<link rel="modulepreload" href="studio/site.js">
+<link rel="modulepreload" href="studio/theme.js">
+<link rel="preload" as="image" type="image/webp" media="(min-width: 901px)" imagesrcset="samples/hero-720.webp 720w, samples/hero.webp 1400w" imagesizes="(max-width: 900px) calc(100vw - 40px), (max-width: 1440px) 45vw, 600px">
 <script type="module" src="studio/app.js"></script>
 </head>
 <body class="starting">
@@ -57,7 +76,7 @@ try {
       <label class="drop"><input id="folder" type="file" webkitdirectory multiple><span>Choose a project folder</span><small>or drop it anywhere on this page</small></label>
       <p class="note">Folders are read on this device and never uploaded. A website's address is sent to our own service, which pictures it and keeps nothing. Nothing is shared unless you approve it. No project code is run.</p>
     </form>
-    <img src="samples/hero.webp" width="1400" height="929" alt="Fornax Suites on a laptop, with Kukuye and Cabra Malawi on phones">
+    <img loading="lazy" srcset="samples/hero-720.webp 720w, samples/hero.webp 1400w" sizes="(max-width: 900px) calc(100vw - 40px), (max-width: 1440px) 45vw, 600px" src="samples/hero.webp" width="1400" height="929" alt="Fornax Suites on a laptop, with Kukuye and Cabra Malawi on phones">
   </div>
 
   <section class="samples recent" id="recent" aria-labelledby="recent-title" hidden>
@@ -70,9 +89,9 @@ try {
     <h2 id="samples-title">Finished samples</h2>
     <p>Open one to see its page, cover and section, and try changing it.</p>
     <ul>
-      <li><button type="button" data-sample="fornax-suites"><img src="samples/cover-fornax-suites.webp" width="960" height="600" alt="" loading="lazy"><b>Fornax Suites</b><span>A booking website, on a laptop</span></button></li>
-      <li><button type="button" data-sample="cabra-malawi"><img src="samples/cover-cabra-malawi.webp" width="960" height="600" alt="" loading="lazy"><b>Cabra Malawi</b><span>A company website, on phones</span></button></li>
-      <li><button type="button" data-sample="mockup-maker"><img src="samples/cover-mockup-maker.webp" width="960" height="600" alt="" loading="lazy"><b>Mockup Maker</b><span>A free web tool, on a laptop</span></button></li>
+      <li><button type="button" data-sample="fornax-suites"><img loading="lazy" srcset="samples/cover-fornax-suites-720.webp 720w, samples/cover-fornax-suites.webp 960w" sizes="(max-width: 660px) calc(100vw - 40px), 400px" src="samples/cover-fornax-suites.webp" width="960" height="600" alt=""><b>Fornax Suites</b><span>A booking website, on a laptop</span></button></li>
+      <li><button type="button" data-sample="cabra-malawi"><img loading="lazy" srcset="samples/cover-cabra-malawi-720.webp 720w, samples/cover-cabra-malawi.webp 960w" sizes="(max-width: 660px) calc(100vw - 40px), 400px" src="samples/cover-cabra-malawi.webp" width="960" height="600" alt=""><b>Cabra Malawi</b><span>A company website, on phones</span></button></li>
+      <li><button type="button" data-sample="mockup-maker"><img loading="lazy" srcset="samples/cover-mockup-maker-720.webp 720w, samples/cover-mockup-maker.webp 960w" sizes="(max-width: 660px) calc(100vw - 40px), 400px" src="samples/cover-mockup-maker.webp" width="960" height="600" alt=""><b>Mockup Maker</b><span>A free web tool, on a laptop</span></button></li>
     </ul>
   </section>
 

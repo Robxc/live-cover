@@ -44,6 +44,7 @@
     "licence": "",
     "updated": "",
     "icon": "",
+    "screens": ["phone-left", "phone", "phone-right"],
     "title": "Cabra Malawi",
     "tagline": "A website for tree seedlings, woodlots, beekeeping and clean energy.",
     "about": "Four very different services, brought together in one clear place.\n\nRobert worked on the UI/UX and built the frontend. This copy is a portfolio demo, and its forms are switched off.",

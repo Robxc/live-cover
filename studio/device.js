@@ -1,5 +1,6 @@
 // Puts a picture on the screen of a laptop or phone that was modelled and lit in Blender.
 
+import { asItIs, drawn, once } from "./files.js";
 import { travel } from "./glide.js";
 
 const folder = new URL("../devices/", import.meta.url);
@@ -81,19 +82,28 @@ export async function openImage(src) {
   await image.decode();
   return image;
 }
+/** What to draw a picture from. One from a kept preview is opened from its file. */
+export const drawable = async (picture) => picture.pixels ?? openImage(picture.src);
+export const sizeOf = (image) => [image.naturalWidth ?? image.width, image.naturalHeight ?? image.height];
 const pixels = (image, width, height) => {
   const ctx = surface(width, height).getContext("2d", { willReadFrequently: true });
   ctx.drawImage(image, 0, 0);
   return ctx.getImageData(0, 0, width, height);
 };
 
+const fetched = async (file) => {
+  const response = await fetch(new URL(file, folder));
+  if (!response.ok) throw new Error(`${file} could not be opened`);
+  return response;
+};
+const specs = once(async () => (await fetched("devices.json")).json());
+
 const opened = new Map();
 function openDevice(name) {
   if (!opened.has(name)) {
     const load = async () => {
-      const list = await fetch(new URL("devices.json", folder)).then((response) => response.json());
+      const [list, photo, screen] = await Promise.all([specs(), openImage(new URL(`${name}.webp`, folder).href), openImage(new URL(`${name}-screen.webp`, folder).href)]);
       const spec = list[name];
-      const [photo, screen] = await Promise.all([openImage(new URL(`${name}.webp`, folder).href), openImage(new URL(`${name}-screen.webp`, folder).href)]);
       return { ...spec, photo: pixels(photo, spec.width, spec.height), screen: pixels(screen, spec.width, spec.height).data };
     };
     // A failed load is forgotten, so it can be tried again.
@@ -104,7 +114,8 @@ function openDevice(name) {
 
 /** Returns the device showing the picture, as a canvas with a clear background and a real shadow. */
 async function mount(picture, name) {
-  const [device, image] = await Promise.all([openDevice(name), openImage(picture.src)]);
+  const [device, image] = await Promise.all([openDevice(name), drawable(picture)]);
+  const [imageWidth, imageHeight] = sizeOf(image);
   const { width, height, ratio, corners, photo, screen } = device;
   const far = ([a, b], [c, d]) => Math.hypot(a - c, b - d);
   const W = Math.round(Math.max(far(corners[0], corners[1]), far(corners[3], corners[2])));
@@ -112,13 +123,13 @@ async function mount(picture, name) {
 
   const flat = surface(W, H).getContext("2d", { willReadFrequently: true });
   flat.imageSmoothingQuality = "high";
-  const fit = fitScreen(image.naturalWidth / image.naturalHeight, ratio);
+  const fit = fitScreen(imageWidth / imageHeight, ratio);
   const [x, y, w, h] = [fit.x * W, fit.y * H, fit.width * W, fit.height * H];
   flat.fillStyle = "#fff";
   flat.fillRect(0, 0, W, H);
   if (y > 0) {
-    flat.drawImage(image, 0, 0, image.naturalWidth, 1, x, 0, w, y + 1);
-    flat.drawImage(image, 0, image.naturalHeight - 1, image.naturalWidth, 1, x, y + h - 1, w, H - y - h + 1);
+    flat.drawImage(image, 0, 0, imageWidth, 1, x, 0, w, y + 1);
+    flat.drawImage(image, 0, imageHeight - 1, imageWidth, 1, x, y + h - 1, w, H - y - h + 1);
   }
   flat.drawImage(image, x, y, w, h);
   const art = flat.getImageData(0, 0, W, H).data;
@@ -153,7 +164,7 @@ async function mount(picture, name) {
 /** Like mount, but remembers the result with the picture. */
 export function mounted(picture, name) {
   picture.mounts ??= {};
-  picture.mounts[name] ??= mount(picture, name).then((canvas) => ({ canvas, src: canvas.toDataURL("image/webp", 0.88), width: canvas.width, height: canvas.height }));
+  picture.mounts[name] ??= mount(picture, name).then((canvas) => ({ ...drawn(canvas, 0.88, true), width: canvas.width, height: canvas.height }));
   return picture.mounts[name];
 }
 
@@ -162,20 +173,37 @@ export const isTall = ({ width, height, desktop }) => !desktop && height / width
 export const isLong = ({ width, height }) => height / width > 2.4;
 
 /** The device with a clear screen, to lie over a picture that moves. What the glass reflects stays on it. */
-const frames = new Map();
-function frameOf(name) {
-  if (!frames.has(name)) {
+const cuts = new Map();
+export function cutOf(name) {
+  if (!cuts.has(name)) {
     const cut = async () => {
       const { width, height, photo, screen } = await openDevice(name);
       const out = new ImageData(new Uint8ClampedArray(photo.data), width, height);
       for (let at = 0; at < out.data.length; at += 4) if (screen[at]) out.data[at + 3] *= 1 - (0.95 * screen[at]) / 255;
       const canvas = surface(width, height);
       canvas.getContext("2d").putImageData(out, 0, 0);
-      return { canvas, src: canvas.toDataURL("image/webp", 0.88), width, height };
+      return { ...drawn(canvas, 0.88, true), width, height };
     };
-    frames.set(name, cut().catch((error) => { frames.delete(name); throw error; }));
+    cuts.set(name, cut().catch((error) => { cuts.delete(name); throw error; }));
+  }
+  return cuts.get(name);
+}
+/** The same, from a file made beforehand with devices/frames.html. Without that file it is cut out here. */
+const frames = new Map();
+function frameOf(name) {
+  if (!frames.has(name)) {
+    const load = async () => {
+      const [list, blob] = await Promise.all([specs(), fetched(`${name}-frame.webp`).then((response) => response.blob())]);
+      const image = await openImage(URL.createObjectURL(blob));
+      return { ...asItIs(blob, image), width: list[name].width, height: list[name].height };
+    };
+    frames.set(name, load().catch(() => cutOf(name)).catch((error) => { frames.delete(name); throw error; }));
   }
   return frames.get(name);
+}
+/** Starts fetching devices that are about to be needed. */
+export function expect(names = []) {
+  for (const load of [specs, ...names.map((name) => () => frameOf(name))]) load().catch(() => {});
 }
 
 /**
@@ -183,20 +211,24 @@ function frameOf(name) {
  * moves inside a plain box of the same shape.
  */
 export async function moving(picture, name) {
-  const device = name && (await openDevice(name));
+  const device = name && { ...(await specs())[name] };
   const phone = isTall(picture);
   const ratio = device ? device.ratio : phone ? 0.46154 : 1.6;
   const further = travel(picture.width / picture.height, ratio);
   if (!further || picture.cutout) return null;
   picture.moves ??= {};
   picture.moves[name || "plain"] ??= (async () => {
-    const image = await openImage(picture.src);
+    const [image, frame] = await Promise.all([drawable(picture), device ? frameOf(name) : null]);
     const width = Math.min(phone ? 640 : 1280, picture.width);
     const strip = surface(width, (width / ratio) * (1 + further));
     const ctx = strip.getContext("2d");
     ctx.imageSmoothingQuality = "high";
     ctx.drawImage(image, 0, 0, width, (width * picture.height) / picture.width);
-    return { strip, src: strip.toDataURL("image/webp", 0.84), ratio, further, frame: device ? await frameOf(name) : null, style: device ? layOver(device) : "", device };
+    // The glass behind it is white, so anything clear in the picture is too.
+    ctx.globalCompositeOperation = "destination-over";
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, strip.width, strip.height);
+    return { ...drawn(strip, 0.84), strip, ratio, further, frame, style: device ? layOver(device) : "", device };
   })();
   return picture.moves[name || "plain"];
 }
@@ -250,9 +282,9 @@ if(p.x<0.||p.x>1.||p.y<0.||p.y>1.||length(away)>look.z&&look.z>0.)discard;o=vec4
 }
 
 /** One picture of a scene: a canvas, and how to redraw it when it moves. */
-async function part(picture, name, glides) {
+async function part(picture, name, glides, fine) {
   const move = glides ? await moving(picture, name) : null;
-  if (!move) return { canvas: name ? (await mounted(picture, name)).canvas : await openImage(picture.src) };
+  if (!move) return { canvas: name ? (await mounted(picture, name)).pixels : await drawable(picture) };
   if (!name) {
     const { strip, ratio, further } = move;
     const canvas = surface(strip.width, strip.width / ratio);
@@ -261,13 +293,14 @@ async function part(picture, name, glides) {
     return { canvas, paint };
   }
   painter ??= openPainter() ?? false;
-  if (!painter) return { canvas: (await mounted(picture, name)).canvas };
+  if (!painter) return { canvas: (await mounted(picture, name)).pixels };
+  const { pixels: over } = fine ? await cutOf(name).catch(() => move.frame) : move.frame;
   const canvas = surface(move.frame.width * detail, move.frame.height * detail);
   const ctx = canvas.getContext("2d");
   const frame = surface(canvas.width, canvas.height);
   const cut = frame.getContext("2d");
   cut.imageSmoothingQuality = "high";
-  cut.drawImage(move.frame.canvas, 0, 0, frame.width, frame.height);
+  cut.drawImage(over, 0, 0, frame.width, frame.height);
   const paint = (share) => {
     const glass = painter(move, share);
     if (!glass) return;
@@ -280,18 +313,18 @@ async function part(picture, name, glides) {
 }
 
 /** The project's lead picture on its device, or up to three phones side by side. Null with no pictures. `paint` is there when it moves. */
-export async function scene({ pictures, wide, upright, glides }) {
+export async function scene({ pictures, wide, upright, glides, fine }) {
   const lead = pictures[0];
   if (!lead) return null;
   if (!isTall(lead)) {
-    if (!wide) return { kind: "picture", ...(await part(lead, "", glides)) };
-    const { width, corners } = await openDevice(wide);
+    if (!wide) return { kind: "picture", ...(await part(lead, "", glides, fine)) };
+    const { width, corners } = (await specs())[wide];
     // How far down the screen ends, as a share of the width.
-    return { kind: "computer", low: Math.max(...corners.map(([, y]) => y)) / width, ...(await part(lead, wide, glides)) };
+    return { kind: "computer", low: Math.max(...corners.map(([, y]) => y)) / width, ...(await part(lead, wide, glides, fine)) };
   }
   const shown = pictures.filter(isTall).slice(0, 3);
   const names = phonesFor(shown.length, upright);
-  const parts = await Promise.all(shown.map((picture, index) => part(picture, upright && !picture.cutout && names[index], glides)));
+  const parts = await Promise.all(shown.map((picture, index) => part(picture, upright && !picture.cutout && names[index], glides, fine)));
   const each = 640;
   const step = 560;
   const heights = parts.map(({ canvas: face }) => ((face.naturalHeight ?? face.height) / (face.naturalWidth ?? face.width)) * each);

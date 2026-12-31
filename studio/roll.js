@@ -1,6 +1,7 @@
 // Gives every project something to scroll through, made from what was found in it.
 import { wrap } from "./cover.js";
-import { fitScreen, isTall, openImage } from "./device.js";
+import { drawable, fitScreen, isTall, sizeOf } from "./device.js";
+import { drawn, idOf } from "./files.js";
 import { travel } from "./glide.js";
 import { textOn, visibleOn } from "./theme.js";
 
@@ -90,16 +91,17 @@ const kept = new Map();
 async function join(pictures, project, kind) {
   const { title, tagline, about, highlights, tools, accent, icon, facts, links } = project;
   const wordy = pictures.length < 2;
-  const key = JSON.stringify([kind, pictures.map(({ src }) => [src.length, src.slice(-60)]), wordy && [title, tagline, about, highlights, tools, accent, icon?.src.length, facts, links]]);
+  const key = JSON.stringify([kind, pictures.map(idOf), wordy && [title, tagline, about, highlights, tools, accent, icon && idOf(icon), facts, links]]);
   if (!kept.has(key)) {
     const make = async () => {
       const size = sizes[kind];
       const { width, height } = size;
       await Promise.all([400, 650, 850].map((weight) => document.fonts.load(`${weight} 40px Archivo`)));
       const pages = await Promise.all(
-        pictures.slice(0, most).map(async ({ src }) => {
-          const image = await openImage(src);
-          const fit = fitScreen(image.naturalWidth / image.naturalHeight, width / height);
+        pictures.slice(0, most).map(async (picture) => {
+          const image = await drawable(picture);
+          const [imageWidth, imageHeight] = sizeOf(image);
+          const fit = fitScreen(imageWidth / imageHeight, width / height);
           const high = Math.max(height, Math.min(height * 1.25, fit.height * height));
           const canvas = surface(width, high);
           const ctx = canvas.getContext("2d");
@@ -109,14 +111,14 @@ async function join(pictures, project, kind) {
           ctx.fillRect(0, 0, width, high);
           if (y > 0) {
             // A wide picture is shown whole, with its own edges carried on.
-            ctx.drawImage(image, 0, 0, image.naturalWidth, 1, x, 0, w, y + 1);
-            ctx.drawImage(image, 0, image.naturalHeight - 1, image.naturalWidth, 1, x, y + h - 1, w, high - y - h + 1);
+            ctx.drawImage(image, 0, 0, imageWidth, 1, x, 0, w, y + 1);
+            ctx.drawImage(image, 0, imageHeight - 1, imageWidth, 1, x, y + h - 1, w, high - y - h + 1);
           }
           ctx.drawImage(image, x, y, w, h);
           return { canvas, high };
         }),
       );
-      if (wordy) pages.push(...wordPages(project, size, !pictures.length && { icon: icon && (await openImage(icon.src)) }));
+      if (wordy) pages.push(...wordPages(project, size, !pictures.length && { icon: icon && (await drawable(icon)) }));
       const whole = surface(width, pages.reduce((sum, { high }) => sum + Math.round(high), 0));
       const ctx = whole.getContext("2d");
       let y = 0;
@@ -124,7 +126,7 @@ async function join(pictures, project, kind) {
         ctx.drawImage(canvas, 0, 0, width, Math.round(high), 0, y, width, Math.round(high));
         y += Math.round(high);
       }
-      return { src: whole.toDataURL("image/webp", 0.88), width: whole.width, height: whole.height, desktop: kind === "laptop", cutout: false, mounts: {}, moves: {} };
+      return { ...drawn(whole, 0.88), width: whole.width, height: whole.height, desktop: kind === "laptop", cutout: false, mounts: {}, moves: {} };
     };
     // Words change with every letter typed, so only a few are remembered.
     if (kept.size > 11) kept.delete(kept.keys().next().value);

@@ -82,3 +82,8 @@ test("the embed code links only to web addresses", () => {
   assert.match(embedCode("me.github.io/preview/", 'A "b"'), /^<iframe src="https:\/\/me\.github\.io\/preview\/" title="A &#34;b&#34;"/);
   for (const bad of ["", "javascript:alert(1)", "hello"]) assert.equal(embedCode(bad, "A"), "");
 });
+
+test("only the preview may show the quick copies of pictures", () => {
+  assert.match(buildPage(blank, "", { preview: true }), /img-src data: blob:;/);
+  assert.match(buildPage(blank, "", { finished: true }), /img-src data:;/);
+});

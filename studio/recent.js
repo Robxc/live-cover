@@ -34,10 +34,10 @@ export async function keepRecent(entry) {
 }
 export const dropRecent = async (id) => wait((await store("readwrite")).delete(id));
 
-/** What can be stored: the pictures themselves, without functions or the finished mockups. */
+/** What can be stored: the pictures themselves, without functions, drawings or the finished mockups. */
 export const plain = (picture) => {
   if (!picture) return null;
-  const { mounts, mounted, moves, moving, open: _, ...rest } = picture;
+  const { mounts, mounted, moves, moving, open: _, pixels, quick, file, id, ...rest } = picture;
   return rest;
 };
 

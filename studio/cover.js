@@ -1,4 +1,4 @@
-import { openImage, scene } from "./device.js";
+import { drawable, scene } from "./device.js";
 import { glide, glideLength } from "./glide.js";
 import { textOn } from "./theme.js";
 
@@ -33,7 +33,10 @@ const grounds = {
  */
 export const drawCover = async (project) => (await openCover(project)).canvas;
 
-/** The same cover, with `paint` to redraw it as its screens move. It has none when nothing moves. */
+/**
+ * The same cover, with `paint` to redraw it as its screens move. It has none when nothing moves.
+ * A project marked `fine` is drawn from the best copy of its device, for covers people take away.
+ */
 export async function openCover(project) {
   const { title, tagline, icon, look, accent } = project;
   const [shown] = await Promise.all([scene(project), document.fonts.load("850 100px Archivo")]);
@@ -71,7 +74,7 @@ export async function openCover(project) {
       ctx.beginPath();
       ctx.roundRect(edge, y - size * 0.76 - mark, 140, 140, 32);
       ctx.clip();
-      ctx.drawImage(await openImage(icon.src), edge, y - size * 0.76 - mark, 140, 140);
+      ctx.drawImage(await drawable(icon), edge, y - size * 0.76 - mark, 140, 140);
       ctx.restore();
     }
   }

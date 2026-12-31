@@ -94,8 +94,9 @@ const when = (date) => (date && !Number.isNaN(Date.parse(date)) ? new Date(date)
 /**
  * Builds the preview website as one HTML document. With `scroll` the page moves by itself. A
  * `finished` page also gets the script when only its screens move. It is the only script its rules allow. Nothing found in a project can run.
+ * A `preview` may also show the quick copies of its pictures, which only exist while this site is open.
  */
-export function buildPage(project, font = "", { scroll = false, finished = scroll } = {}) {
+export function buildPage(project, font = "", { scroll = false, finished = scroll, preview = false } = {}) {
   const { title, tagline, about, highlights, pictures, icon, tools, languages, links, live, facts } = project;
   const tall = pictures.filter(isTall);
   const wide = pictures.filter((picture) => !isTall(picture));
@@ -129,7 +130,7 @@ export function buildPage(project, font = "", { scroll = false, finished = scrol
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; ${runs ? `script-src '${pageScriptHash}'; ` : ""}img-src data:; font-src data:; style-src 'unsafe-inline'; frame-src https: http:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; ${runs ? `script-src '${pageScriptHash}'; ` : ""}img-src data:${preview ? " blob:" : ""}; font-src data:; style-src 'unsafe-inline'; frame-src https: http:; base-uri 'none'; form-action 'none'">
 <title>${escape(title)}</title>
 <meta name="description" content="${escape(tagline)}">
 ${icon ? `<link rel="icon" href="${icon.src}">` : ""}

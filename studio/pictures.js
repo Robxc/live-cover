@@ -1,5 +1,10 @@
-/** Opens a picture and redraws it at a sensible size, which also drops hidden details such as location. */
-export async function preparePicture(blob, longest = 1600) {
+import { asItIs, drawn } from "./files.js";
+
+/**
+ * Opens a picture and redraws it at a sensible size, which also drops hidden details such as location.
+ * The samples are `prepared` already, so they are used as they are.
+ */
+export async function preparePicture(blob, { longest = 1600, prepared = false } = {}) {
   const address = URL.createObjectURL(blob);
   try {
     const image = new Image();
@@ -9,14 +14,15 @@ export async function preparePicture(blob, longest = 1600) {
     const height = image.naturalHeight || 800;
     // A picture of a whole page keeps its width, so its words stay sharp while it moves.
     const long = height / width > 2.4;
-    const scale = long ? Math.min(1, 1280 / width, 12000 / height) : Math.min(1, longest / Math.max(width, height));
+    const scale = prepared ? 1 : long ? Math.min(1, 1280 / width, 12000 / height) : Math.min(1, longest / Math.max(width, height));
     const canvas = document.createElement("canvas");
     canvas.width = Math.max(1, Math.round(width * scale));
     canvas.height = Math.max(1, Math.round(height * scale));
     const ctx = canvas.getContext("2d");
     ctx.imageSmoothingQuality = "high";
     ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-    return { src: canvas.toDataURL("image/webp", 0.86), width: canvas.width, height: canvas.height, original: width, desktop: long && width >= 1280, cutout: cutOut(ctx, canvas), colours: strongest(canvas) };
+    const { colours, clear } = lookAt(canvas);
+    return { ...(prepared ? asItIs(blob, image) : drawn(canvas, 0.86, clear)), width: canvas.width, height: canvas.height, original: width, desktop: long && width >= 1280, cutout: cutOut(ctx, canvas), colours };
   } finally {
     URL.revokeObjectURL(address);
   }
@@ -25,12 +31,13 @@ export async function preparePicture(blob, longest = 1600) {
 // Clear corners mean the picture is already cut out, often with a phone drawn around it.
 const cutOut = (ctx, { width, height }) => [[0, 0], [width - 1, 0], [0, height - 1], [width - 1, height - 1]].every(([x, y]) => ctx.getImageData(x, y, 1, 1).data[3] < 40);
 
-/** The strongest colours in a picture, to offer as the page's accent. */
-function strongest(canvas) {
+/** The strongest colours in a picture, to offer as the page's accent, and whether any of it can be seen through. */
+function lookAt(canvas) {
   const tiny = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
   tiny.canvas.width = tiny.canvas.height = 48;
   tiny.drawImage(canvas, 0, 0, 48, 48);
-  return rankColours(tiny.getImageData(0, 0, 48, 48).data);
+  const { data } = tiny.getImageData(0, 0, 48, 48);
+  return { colours: rankColours(data), clear: data.some((value, at) => at % 4 === 3 && value < 255) };
 }
 
 /** Groups pixels by hue and returns up to three hex colours, strongest first. */

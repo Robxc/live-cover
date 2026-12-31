@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Device frames</title>
+<h1>Device frames</h1>
+<p>Makes the <code>-frame.webp</code> files: each device with a clear screen. Run <code>npm start</code>, open this page in Chrome after adding or changing a device, and save the files in this folder.</p>
+<ul></ul>
+<script type="module">
+import { cutOf } from "../studio/device.js";
+const names = Object.keys(await (await fetch("devices.json")).json());
+for (const name of names) {
+  const link = Object.assign(document.createElement("a"), { href: await (await cutOf(name)).file(), download: `${name}-frame.webp`, textContent: `${name}-frame.webp` });
+  const item = document.createElement("li");
+  item.append(link);
+  document.querySelector("ul").append(item);
+}
+document.body.dataset.done = names.length;
+</script>
+</html>
