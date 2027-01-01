@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parseSite, siteName } from "../studio/site.js";
-import worker, { framable, publicSite, sizes, walk } from "../cloudflare/pictures.js";
+import worker, { framable, publicSite, walk } from "../cloudflare/pictures.js";
+import { sizes } from "../cloudflare/sizes.js";
 import { screens, sizeFor } from "../studio/device.js";
 
 // The service also asks the website itself whether it may be shown inside others.
