@@ -170,6 +170,13 @@ legend { margin-bottom: 8px; padding: 0; font-weight: 700; }
 #start > section, .blender { margin-top: clamp(56px, 9vh, 96px); }
 .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: clamp(24px, 4vw, 72px); align-items: center; min-height: min(720px, calc(100dvh - 90px)); padding-top: 16px; }
 .hero img { display: block; width: 100%; height: auto; }
+.shown { display: grid; justify-items: end; gap: 10px; min-width: 0; }
+#still { min-height: 40px; padding: 0 16px; font-size: 14px; }
+#start .moves { display: block; }
+#start .glass { display: block; }
+/* The pictures that move behind a sample are not pictures of their own. */
+.samples .moves { margin-bottom: 12px; border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); }
+.samples .moves img { margin: 0; border-radius: 0; box-shadow: none; }
 #find { display: block; overflow: visible; background: none; container: none; }
 #start #find h2 { font-size: clamp(32px, 4.4vw, 56px); line-height: 1.02; }
 .intro { max-width: 52ch; margin: 16px 0 26px; font-size: 18px; line-height: 1.5; text-wrap: pretty; }
@@ -221,10 +228,13 @@ legend { margin-bottom: 8px; padding: 0; font-weight: 700; }
 .dropping { outline: 3px dashed var(--mark); outline-offset: -8px; }
 
 .stage { align-items: center; gap: 10px; }
+.choose { display: flex; flex: none; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .devices { flex: none; }
 .devices span { min-height: 38px; padding: 0 18px; }
 .view { position: relative; flex: 1; width: 100%; min-height: 0; overflow: hidden; border-radius: 10px; }
 #preview { position: absolute; top: 0; left: 50%; border: 0; border-radius: 10px; background: #fff; transform-origin: 0 0; }
+/* A live website brings its own device, so nothing shows around it. */
+#preview.bare { border-radius: 0; background: none; color-scheme: light; }
 #cover { display: block; width: 100%; height: 100%; object-fit: contain; }
 #scroll { position: absolute; right: 14px; bottom: 14px; min-height: 40px; padding: 0 16px; border: 0; background: rgb(16 18 20 / 0.86); color: #fff; font-size: 14px; }
 .resizing #preview { pointer-events: none; }
@@ -253,6 +263,8 @@ textarea { display: block; padding-block: 10px; resize: vertical; field-sizing: 
 .drop small { color: var(--soft); font-size: 13px; }
 
 .download { display: grid; flex: none; gap: 10px; padding: 14px 18px 18px; border-top: 1px solid var(--line); }
+.download[data-for="screen"] { grid-template-columns: repeat(2, 1fr); }
+.download[data-for="screen"] > .segments, #copy-live { grid-column: 1 / -1; }
 .download[data-for="section"] { grid-template-columns: repeat(3, 1fr); }
 .download[data-for="section"] > .segments, .install { grid-column: 1 / -1; }
 .install { border: 0; }
@@ -293,8 +305,8 @@ textarea { display: block; padding-block: 10px; resize: vertical; field-sizing: 
 @container panel (min-width: 620px) {
   .settings { display: grid; grid-template-columns: 1fr 1fr; align-content: start; }
   #words-group, #tool-group { grid-column: 1 / -1; }
-  .download:not([data-for="section"]) { grid-template-columns: minmax(0, 1fr) 190px; align-items: center; }
-  .download:not([data-for="section"]) p { grid-column: auto; }
+  .download:not([data-for="section"], [data-for="screen"]) { grid-template-columns: minmax(0, 1fr) 190px; align-items: center; }
+  .download:not([data-for="section"], [data-for="screen"]) p { grid-column: auto; }
 }
 
 /* Short windows, such as a phone on its side: the download button scrolls with the settings. */

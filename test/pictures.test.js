@@ -1,20 +1,42 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parseSite, siteName } from "../studio/site.js";
-import worker, { publicSite } from "../cloudflare/pictures.js";
+import worker, { framable, publicSite, sizes, walk } from "../cloudflare/pictures.js";
+import { screens, sizeFor } from "../studio/device.js";
 
-const send = (body, { ip = "1.1.1.1", origin = "https://robxc.github.io", method = "POST", answer = () => Response.json({ success: true, result: { screenshot: "A".repeat(200), content: '<title>Shop</title><meta name="description" content="Good beans">' } }) } = {}) => {
+// The service also asks the website itself whether it may be shown inside others.
+globalThis.fetch = async () => new Response("", { headers: { "x-frame-options": "DENY" } });
+
+const send = (body, { ip = "1.1.1.1", origin = "https://robxc.github.io", method = "POST", size = "", answer = () => Response.json({ success: true, result: { screenshot: "A".repeat(200), content: '<title>Shop</title><meta name="description" content="Good beans">' } }) } = {}) => {
   const asked = [];
   const BROWSER = { quickAction: async (...call) => { asked.push(call); return answer(); } };
-  return worker.fetch(new Request("https://x.workers.dev/", { method, headers: { ...(origin && { Origin: origin }), "CF-Connecting-IP": ip }, body: method === "POST" ? body : undefined }), { BROWSER }).then((response) => ({ response, asked }));
+  return worker.fetch(new Request(`https://x.workers.dev/${size && `?size=${size}`}`, { method, headers: { ...(origin && { Origin: origin }), "CF-Connecting-IP": ip }, body: method === "POST" ? body : undefined }), { BROWSER }).then((response) => ({ response, asked }));
 };
 
 test("a public website is pictured whole, without what follows the question mark", async () => {
   const { response, asked } = await send("https://a.com/shop?token=1#x");
-  assert.deepEqual(await response.json(), { title: "Shop", description: "Good beans", picture: `data:image/webp;base64,${"A".repeat(200)}` });
+  assert.deepEqual(await response.json(), { title: "Shop", description: "Good beans", size: "computer", frames: false, picture: `data:image/webp;base64,${"A".repeat(200)}` });
   assert.equal(response.headers.get("Access-Control-Allow-Origin"), "https://robxc.github.io");
   assert.equal(asked[0][1].url, "https://a.com/shop");
   assert.equal(asked[0][1].screenshotOptions.fullPage, true);
+});
+
+test("each device gets a size the service knows, and unknown sizes are turned away", async () => {
+  for (const name of Object.keys(screens)) assert.ok(sizes[sizeFor(name)], name);
+  const { response, asked } = await send("https://a.com/", { ip: "4.4.4.4", size: "phone" });
+  assert.equal((await response.json()).size, "phone");
+  assert.deepEqual(asked[0][1].viewport, sizes.phone);
+  for (const bad of ["huge", "constructor", "__proto__"]) assert.equal((await send("https://a.com/", { ip: "4.4.4.4", size: bad })).response.status, 400, bad);
+  for (const size of Object.keys(sizes)) assert.doesNotThrow(() => new Function(walk(size)), size);
+});
+
+test("a website's own rules say whether it may be shown inside others", () => {
+  const says = (headers) => framable(new Headers(headers));
+  assert.ok(says({}));
+  assert.ok(says({ "content-security-policy": "default-src 'self'; frame-ancestors *" }));
+  assert.ok(says({ "content-security-policy": "frame-ancestors 'self' https://robxc.github.io" }));
+  assert.ok(says({ "content-security-policy": "frame-ancestors https:", "x-frame-options": "DENY" }));
+  for (const no of [{ "x-frame-options": "DENY" }, { "x-frame-options": "SameOrigin" }, { "content-security-policy": "frame-ancestors 'none'" }, { "content-security-policy": "frame-ancestors 'self' https://a.com" }]) assert.equal(says(no), false, JSON.stringify(no));
 });
 
 test("private addresses, other sites and other methods are turned away before a browser opens", async () => {
@@ -28,8 +50,8 @@ test("private addresses, other sites and other methods are turned away before a 
 
 test("one visitor cannot use it all, and a failure gives no picture", async () => {
   const codes = [];
-  for (let i = 0; i < 7; i += 1) codes.push((await send("https://a.com/", { ip: "2.2.2.2" })).response.status);
-  assert.deepEqual(codes, [200, 200, 200, 200, 200, 200, 429]);
+  for (let i = 0; i < 13; i += 1) codes.push((await send("https://a.com/", { ip: "2.2.2.2" })).response.status);
+  assert.deepEqual(codes, [...Array(12).fill(200), 429]);
   assert.equal((await send("https://a.com/", { ip: "3.3.3.3", answer: () => new Response("{}", { status: 429 }) })).response.status, 429);
   assert.equal((await send("https://a.com/", { ip: "3.3.3.3", answer: () => Response.json({ result: { screenshot: "<p>" } }) })).response.status, 502);
   assert.equal((await send("https://a.com/", { ip: "3.3.3.3", answer: () => { throw new Error("busy"); } })).response.status, 502);

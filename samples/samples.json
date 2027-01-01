@@ -27,7 +27,13 @@
     "pictures": [
       {
         "file": "fornax-page.webp",
-        "alt": "The Fornax Suites homepage"
+        "alt": "The Fornax Suites homepage",
+        "site": "https://robert-demo-fornax-suites-0f63ddb7.vercel.app/",
+        "size": "computer",
+        "views": {
+          "phone": "fornax-phone.webp",
+          "tablet-upright": "fornax-tablet.webp"
+        }
       },
       {
         "file": "fornax-apartments.webp",
@@ -44,7 +50,11 @@
     "licence": "",
     "updated": "",
     "icon": "",
-    "screens": ["phone-left", "phone", "phone-right"],
+    "screens": [
+      "phone-left",
+      "phone",
+      "phone-right"
+    ],
     "title": "Cabra Malawi",
     "tagline": "A website for tree seedlings, woodlots, beekeeping and clean energy.",
     "about": "Four very different services, brought together in one clear place.\n\nRobert worked on the UI/UX and built the frontend. This copy is a portfolio demo, and its forms are switched off.",
@@ -111,12 +121,14 @@
     "code": "https://github.com/Robxc/mockup-maker",
     "owner": "Robert",
     "licence": "Free to use",
-    "updated": "2026-12-28",
+    "updated": "2027-01-01",
     "accent": "#e98a5e",
     "pictures": [
       {
         "file": "mockup-maker.webp",
-        "alt": "The Mockup Maker with a laptop scene"
+        "alt": "The Mockup Maker and its mockups",
+        "site": "https://robxc.github.io/mockup-maker/",
+        "size": "computer"
       }
     ],
     "icon": ""

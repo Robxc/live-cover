@@ -6,11 +6,11 @@
 
 ![Covers made with Live Cover: Fornax Suites on a laptop, Cabra Malawi on three phones, and the Mockup Maker on a laptop](samples/preview.webp)
 
-Makes a cover of your website or app that scrolls by itself, for a portfolio or project gallery. Start from a GitHub link, a live website or a project folder, and download a page, a cover as a picture or video, or a section for a website you already have. Free, with no account. Folders are never uploaded, and no project code is run.
+Makes a cover of your website or app that scrolls by itself, for a portfolio or project gallery. Start from a GitHub link, a live website or a project folder, and download it on a laptop, tablet or phone as a video, or as a page, a cover or a section for a website you already have. Free, with no account. Folders are never uploaded, and no project code is run.
 
 ## What is Live Cover?
 
-Live Cover is a free tool for creating interactive covers of your website or app. Your project appears on a laptop, phone, vintage TV, billboard or another screen. The cover scrolls from top to bottom, then starts again.
+Live Cover is a free tool for creating interactive covers of your website or app. Your project appears on a laptop, tablet, phone, vintage TV, billboard or another screen. The cover scrolls from top to bottom, then starts again.
 
 Visitors can take over at any time. They can pause it, scroll the page, open the links, and use the real website inside the preview if you turn that on and the site allows it.
 
@@ -36,8 +36,8 @@ Only need a picture of a design on a laptop, poster, mug or sign? Use the [Mocku
 
 1. **Choose a project.** Paste a public GitHub link, or the address of a live website. For a private project, choose its folder.
 2. **Check what it found.** Change the words, pictures, links and colour until they are right. Under **Shown on**, pick the screen your project appears on.
-3. **Pick what to make.** Switch between a page, a cover and a section above the preview. The screens scroll by themselves. Press **Pause scroll** to stop them.
-4. **Take it with you.** Download the page or cover, or copy the section's code.
+3. **Pick what to make.** Switch between a screen, a page, a cover and a section above the preview. For a screen, choose **Laptop**, **Tablet** or **Phone** beside it. The screens scroll by themselves. Press **Pause scroll** to stop them.
+4. **Take it with you.** Download the video, page or cover, or copy the code.
 
 Not sure what to expect? Open a sample from Robert's portfolio: [Fornax Suites](https://robxc.github.io/live-cover/?sample=fornax-suites), [Cabra Malawi](https://robxc.github.io/live-cover/?sample=cabra-malawi) or the [Mockup Maker](https://robxc.github.io/live-cover/?sample=mockup-maker).
 
@@ -47,9 +47,19 @@ To link straight to a preview, add the project to the address: `?project=name/pr
 
 | | What it is | Where it goes |
 | --- | --- | --- |
+| **Screen** | Your project on one laptop, tablet or phone: a 12-second video, a still picture with a clear background, or the live website itself | Any page or project you want it in |
 | **Page** | The interactive cover with its scrolling screens, then the details, as one HTML file with its pictures and typeface inside | Name it `index.html` and put it on any web host, such as GitHub Pages |
 | **Cover** | A 12-second video that scrolls, or a still PNG, both 1600 × 1000 | A portfolio card or a post |
 | **Section** | HTML, or a React component, in three layouts. Its picture is still | A website you already have |
+
+### One project on a laptop, tablet and phone
+
+Once a website has been pictured, choose **Screen**, then **Laptop**, **Tablet** or **Phone**. The website is pictured again at that size, so each one shows the layout its visitors would really see. Every other device is under **Shown on**.
+
+Then choose how to use it:
+
+- **Video:** an MP4 that works anywhere, even if the website goes offline. Browsers that can't make an MP4 save a WebM instead.
+- **Live website:** an embed code that shows the real website on the device. Visitors can scroll and use it, and it is always up to date. It needs the website to stay online and to allow being shown inside other sites; the tool tells you when it doesn't.
 
 ### Where the scroll comes from
 
@@ -112,6 +122,7 @@ Whoever shared a preview can update it or take it down from the same browser. Vi
 - GitHub lets each visitor look up about 15 projects an hour. Folders have no limit.
 - From a folder, only the README, a few description files such as `package.json`, and pictures are opened. Files that can hold secrets, such as `.env`, keys, logs and database copies, are dropped first and never opened.
 - To picture a website, only its public address is sent, without anything after a `?`. It goes to our own small service ([`cloudflare/pictures.js`](cloudflare/pictures.js)), which keeps nothing.
+- A very long page is pictured down to its first five screens on a tablet or phone.
 - Everyone shares about 10 minutes of picture time a day. After that, covers use screenshots or words until the next day.
 - Everything that moves has a pause button, and stays still for people who ask their device for less motion. To make the whole page scroll too, tick **Scroll the whole page by itself** under **Links**.
 - Pages allow one script, for that movement, so nothing written in a project can run.
@@ -127,7 +138,7 @@ Every screen is a 3D model, lit and rendered in Blender with a clear background 
 | Laptop | Phone | 1980s computer | Billboard |
 | Dark laptop | Android phone | 1970s TV | Street screen |
 | Monitor | | | Roll-up banner |
-| Tablet | | | |
+| Tablet, on its side or upright | | | |
 
 Phones, the street screen and the banner show up to three app screens side by side. Any website or app can go on any of them.
  The tool works out where the screen is in the render and adds your screenshot as light, so the glass still reflects a little.

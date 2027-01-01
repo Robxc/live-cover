@@ -1,12 +1,13 @@
 import { createAutoScroll } from "./autoscroll.js";
 import { createPicker } from "./colour.js";
-import { drawCover, filmCover, openCover } from "./cover.js";
-import { expect, isLong, isTall, mounted, moving, phonesFor, scene, screens } from "./device.js";
+import { drawCover, filmCover, filmName, onDevice, openCover, openScreen } from "./cover.js";
+import { deviceOf, expect, isLong, isTall, mounted, moving, phonesFor, scene, screens, sizeFor } from "./device.js";
 import { addressOf, drawn, once } from "./files.js";
 import { fromEntry, fromHandle, fromList } from "./folder.js";
+import { wakeFront } from "./front.js";
 import { ReadError, readGitHub } from "./github.js";
 import { glide } from "./glide.js";
-import { buildPage, embedCode, safeUrl, when } from "./page.js";
+import { buildPage, embedCode, safeUrl, screenCode, screenQuery, when } from "./page.js";
 import { createPanels } from "./panels.js";
 import { preparePicture } from "./pictures.js";
 import { parseRepo } from "./read.js";
@@ -100,6 +101,36 @@ function matchScreen() {
   if (!ownScreen) field.screen.value = lead?.cutout ? "plain" : lead && isTall(lead) ? "phone" : "laptop";
   // A long picture can be shown either way, so it follows the choice.
   else if (lead && chosen && lead.height / lead.width >= 1.6 && !lead.cutout) lead.desktop = !isUpright();
+  for (const choice of document.querySelectorAll('[name="quick"]')) choice.checked = choice.value === field.screen.value;
+}
+
+// The website at each size it has been pictured at, so going back to a screen is instant.
+const shots = new Map();
+const shotOf = (site, size) => `${size} ${site}`;
+/** A website is pictured again for a phone or a tablet, which get a layout of their own. */
+async function matchSite() {
+  const lead = leader();
+  const size = sizeFor(field.screen.value);
+  if (!lead?.site || lead.size === size || field.screen.value === "plain") return;
+  const turn = reading;
+  const say = (words) => { if (turn === reading) status.textContent = words; };
+  const [place, key] = [screens[field.screen.value].label.split(",")[0].toLowerCase(), shotOf(lead.site, size)];
+  shots.set(shotOf(lead.site, lead.size), lead);
+  if (!shots.has(key)) {
+    say(`Opening the website at the size of a ${place}. This takes a few seconds…`);
+    shots.set(key, openPicture({ open: lead.views?.[size] ?? (async () => (await pictureSite(lead.site, size)).picture), alt: lead.alt, desktop: !isUpright(), prepared: Boolean(lead.views?.[size]) }));
+    // One that failed can be tried again after a minute, so editing meanwhile does not keep asking.
+    void shots.get(key).then((picture) => { if (!picture) setTimeout(() => shots.delete(key), 60_000); });
+  }
+  const picture = await shots.get(key);
+  // Another screen may have been chosen, or another project opened, while it was pictured.
+  if (turn !== reading || size !== sizeFor(field.screen.value) || !pictures.includes(lead)) return;
+  if (!picture) return say(`The website could not be pictured for a ${place} just now, so this shows its computer layout.`);
+  const { site, views, order, alt, shown } = lead;
+  pictures[pictures.indexOf(lead)] = { ...picture, site, views, order, alt, shown, size, own: !isUpright() };
+  say(`This is how the website looks on a ${place}.`);
+  showPictures();
+  refresh();
 }
 
 /**
@@ -173,6 +204,7 @@ let showTurn = 0;
 async function show() {
   const turn = ++showTurn;
   clearTimeout(readying);
+  if (device() === "screen") return showScreen(turn);
   if (device() === "cover") return showCover();
   if (device() === "section") return showSection(turn);
   const now = await dressed();
@@ -204,22 +236,36 @@ async function show() {
   swap(old.querySelector("header"), next.querySelector("header"));
   swap(old.querySelector("footer"), next.querySelector("footer"));
 }
+const showCover = () => play("cover", openCover, $("#film-cover"));
+/** The project on one screen: a picture that scrolls, or the website itself. */
+async function showScreen(turn) {
+  if (field.shows.value === "video") return play("screen", openScreen, $("#film-screen"));
+  coverTurn += 1;
+  const address = `screen/${screenQuery(liveOn(), safeUrl(field.site.value))}`;
+  if (turn !== showTurn || (frame.getAttribute("src") === address && !frame.hasAttribute("srcdoc"))) return;
+  frame.removeAttribute("srcdoc");
+  frame.src = address;
+  shownOnce = false;
+  autoScroll.show({ page: false, screens: false });
+}
 let coverTurn = 0;
-async function showCover() {
+async function play(kind, open, film) {
   const turn = ++coverTurn;
-  const { canvas, paint } = await openCover(await withRoll(current()));
-  if (turn !== coverTurn || device() !== "cover") return;
+  const { canvas, paint } = await open(await withRoll(current()));
+  const here = () => turn === coverTurn && device() === kind;
+  if (!here()) return;
   const face = $("#cover");
+  if (face.width !== canvas.width || face.height !== canvas.height) Object.assign(face, { width: canvas.width, height: canvas.height });
   const draw = () => face.getContext("2d").drawImage(canvas, 0, 0);
   draw();
-  face.setAttribute("aria-label", `Cover of ${current().title}`);
-  $("#film-cover").hidden = !paint;
+  face.setAttribute("aria-label", `${kind === "cover" ? "Cover of " : ""}${current().title}${kind === "screen" ? " on its screen" : ""}`);
+  film.hidden = !paint;
   autoScroll.show({ page: false, screens: Boolean(paint) });
   if (!paint) return;
   let seconds = 0;
   let last = performance.now();
   const step = (now) => {
-    if (turn !== coverTurn || device() !== "cover") return;
+    if (!here()) return;
     if (autoScroll.playing && !filming) {
       seconds += Math.min(0.1, (now - last) / 1000);
       paint(glide(seconds));
@@ -238,16 +284,21 @@ function refresh() {
   keepSoon();
 }
 
-// The preview is laid out at a real computer or phone width, then scaled to fit.
 const device = () => document.querySelector('[name="device"]:checked').value;
+// The website itself can go on any device. Without one chosen it goes on a laptop.
+const liveOn = () => (field.screen.value === "plain" ? "laptop" : field.screen.value);
+const isLive = () => device() === "screen" && field.shows.value === "live";
+// The preview is laid out at a real computer or phone width, then scaled to fit.
 function fit() {
-  for (const part of document.querySelectorAll("[data-for]")) part.hidden = part.dataset.for !== (/\d/.test(device()) ? "page" : device());
+  for (const part of document.querySelectorAll("[data-for]")) part.hidden = part.dataset.for !== device();
   if (device() === "section") autoScroll.show({ page: false, screens: false });
-  $("#cover").hidden = device() !== "cover";
-  frame.hidden = device() === "cover";
+  noteScreen();
+  $("#cover").hidden = isLive() || !["cover", "screen"].includes(device());
+  frame.hidden = !$("#cover").hidden;
+  frame.classList.toggle("bare", isLive());
   if (frame.hidden) return;
   const view = $(".view");
-  const width = Number(device()) || 1280;
+  const width = isLive() ? view.clientWidth : device() === "page" ? Number(document.querySelector('[name="width"]:checked').value) : 1280;
   const scale = Math.min(1, view.clientWidth / width);
   if (!scale) return;
   const wide = width === 1280 ? Math.max(width, view.clientWidth) : width;
@@ -255,10 +306,29 @@ function fit() {
   frame.style.height = `${view.clientHeight / scale}px`;
   frame.style.transform = `scale(${scale}) translateX(-50%)`;
 }
-$(".devices").addEventListener("change", () => {
+/** What the two kinds of screen are for, and why the live one may not be on offer. */
+function noteScreen() {
+  const live = isLive();
+  const secure = safeUrl(field.site.value).startsWith("https:");
+  const refused = framed === false;
+  panel.querySelector('[name="shows"][value="live"]').disabled = !secure || refused;
+  $("#screen-note").textContent = live
+    ? "Shows the real website, so it is always up to date. It works for as long as the website is online."
+    : refused ? "This website does not allow other sites to show it, so only the video is on offer." : secure ? "Use the video anywhere, or choose Live website to show the real thing." : "Use the video anywhere. To show the real website, add its address under Links.";
+  for (const [part, off] of [["#copy-live", !live], ["#still-screen", live]]) $(part).hidden = off;
+  if (live) $("#film-screen").hidden = true;
+}
+$(".choose").addEventListener("change", ({ target }) => {
+  if (target.name === "quick") {
+    field.screen.value = target.value;
+    ownScreen = true;
+    showPictures();
+    keepSoon();
+  }
   fit();
   void show();
-  status.textContent = { cover: "A picture or a video for a portfolio card or a post.", section: "A block for a website you already have. Links work once it is on your site." }[device()] ?? "";
+  if (target.name === "quick") return;
+  status.textContent = { screen: "Your project on one screen, to use in any page of your own.", cover: "A picture or a video for a portfolio card or a post.", section: "A block for a website you already have. Links work once it is on your site." }[device()] ?? "";
 });
 
 function button(words, label, act) {
@@ -276,6 +346,7 @@ function showPictures(focus) {
       ? "No screenshots found. Add some from your phone or computer: they make the biggest difference."
       : "No pictures found. Add a screenshot to lead the page.";
   matchScreen();
+  void matchSite();
   const lead = leader();
   $("#pictures").replaceChildren(
     ...pictures.map((picture, index) => {
@@ -331,12 +402,18 @@ function noteLive() {
   const site = safeUrl(field.site.value);
   field.live.disabled = !site;
   if (!site) field.live.checked = false;
+  if (!site.startsWith("https:") || framed === false) field.shows.value = "video";
   $("#from-site").disabled = !canPicture(site);
   $("#live-note").textContent = field.live.checked ? "Some websites refuse to be shown inside another page. If the preview stays blank, turn this off." : "";
 }
 
+// Whether the website lets other sites show it. Null while nobody knows.
+let framed = null;
 function fill(found) {
   project = found;
+  framed = found.frames ?? null;
+  shots.clear();
+  field.shows.value = "video";
   for (const name of ["title", "tagline", "about", "site", "code", "kind", "owner"]) field[name].value = found[name] ?? "";
   field.highlights.value = found.highlights.join("\n");
   field.tools.value = found.tools.join(", ");
@@ -522,10 +599,10 @@ function openRecent(entry) {
   void show();
 }
 
-async function openPicture({ open, alt = "", desktop, prepared }) {
+async function openPicture({ open, alt = "", desktop, prepared, site, size, views }) {
   try {
     const picture = await preparePicture(await open(), { prepared });
-    return { ...picture, alt, desktop: desktop ?? picture.desktop };
+    return { ...picture, alt, desktop: desktop ?? picture.desktop, ...(site && { site, size, views }) };
   } catch {
     return null;
   }
@@ -559,10 +636,18 @@ async function addSite(address, order) {
   $("#from-site").disabled = true;
   say("Taking a picture of the whole website. You can carry on meanwhile…");
   try {
-    const picture = await openPicture({ open: async () => (await pictureSite(address)).picture, alt: `The ${field.title.value.trim()} website` });
+    let frames = null;
+    const picture = await openPicture({ open: async () => {
+      const found = await pictureSite(address);
+      frames = found.frames;
+      return found.picture;
+    }, alt: `The ${field.title.value.trim()} website` });
     if (turn !== reading) return;
     if (!picture) throw new Error("failed");
-    placePicture({ ...picture, desktop: true, site: true, order }, true);
+    framed = frames;
+    noteLive();
+    placePicture({ ...picture, desktop: true, site: address, size: "computer", order }, true);
+    fit();
     say("The cover now scrolls through the website.");
   } catch {
     say(pictures.length ? "The website could not be pictured just now, so the cover scrolls through the project's own pictures." : "The website could not be pictured just now, so the cover scrolls through the project's own words.");
@@ -617,6 +702,8 @@ async function start(read, words) {
     field.keep.checked = false;
     document.body.classList.remove("starting");
     autoScroll.restart();
+    // A website link is mostly wanted on a screen, so that is what opens first.
+    if (found.pictures[0]?.site && !found.sample) document.querySelector('[name="device"][value="screen"]').checked = true;
     fill(found);
     shareId = null;
     showShare();
@@ -713,7 +800,9 @@ panel.addEventListener("input", (event) => {
   if (event.target.name === "colour" || event.target.closest("#picker")) ownColour = true;
   if (event.target.name === "screen") ownScreen = true;
   if (["kind", "screen"].includes(event.target.name)) showPictures();
+  if (event.target.name === "site") framed = null;
   if (["site", "live"].includes(event.target.name)) noteLive();
+  if (["shows", "site", "screen"].includes(event.target.name)) fit();
   refresh();
 });
 
@@ -765,6 +854,31 @@ $("#film-cover").addEventListener("click", async ({ target }) => {
   }
   target.disabled = filming = false;
 });
+$("#film-screen").textContent = `Download ${filmName()}`;
+$("#film-screen").addEventListener("click", async ({ target }) => {
+  target.disabled = filming = true;
+  status.textContent = "Filming the screen. Keep this tab open for about 12 seconds…";
+  try {
+    const { file, ending } = await filmCover(await openScreen({ ...(await withRoll(current())), fine: true }));
+    save(file, `-${field.screen.value === "plain" ? "screen" : field.screen.value}${ending}`);
+    status.textContent = "Video downloaded. It starts again smoothly when it is set to loop.";
+  } catch {
+    status.textContent = "This browser could not film the screen. Try Chrome or Edge, or download the picture.";
+  }
+  target.disabled = filming = false;
+});
+$("#still-screen").addEventListener("click", async () => {
+  const { canvas } = await onDevice({ ...(await withRoll(current())), fine: true }, 1);
+  const face = Object.assign(document.createElement("canvas"), { width: canvas.naturalWidth ?? canvas.width, height: canvas.naturalHeight ?? canvas.height });
+  face.getContext("2d").drawImage(canvas, 0, 0);
+  save(await new Promise((done) => face.toBlob(done, "image/png")), "-screen.png");
+  status.textContent = "Picture downloaded, with a clear background.";
+});
+$("#copy-live").addEventListener("click", async () => {
+  const on = liveOn();
+  const code = screenCode(on, safeUrl(field.site.value), field.title.value, await deviceOf(on), screens[on].upright);
+  if (code) await copy(code, "Embed code copied. Paste it into any page, and the live website shows there.");
+});
 $("#download").addEventListener("click", async ({ target }) => {
   target.disabled = true;
   status.textContent = "Making the page…";
@@ -807,7 +921,7 @@ async function readSample(id) {
   const all = await samples();
   const open = (file) => () => fetch(`samples/${file}`).then((response) => response.blob());
   const { pictures: list, icon: mark, ...rest } = all[id];
-  return { ...rest, sample: true, pictures: list.map(({ file, alt }) => ({ alt, open: open(file), prepared: true })), icon: mark ? { open: open(mark) } : null };
+  return { ...rest, sample: true, pictures: list.map(({ file, views, ...picture }) => ({ ...picture, open: open(file), prepared: true, views: views && Object.fromEntries(Object.entries(views).map(([size, name]) => [size, open(name)])) })), icon: mark ? { open: open(mark) } : null };
 }
 const openSample = (id) => start(() => readSample(id), "Opening the sample…");
 for (const button of document.querySelectorAll("[data-sample]")) {
@@ -817,6 +931,7 @@ for (const button of document.querySelectorAll("[data-sample]")) {
 }
 
 createPanels(fit);
+wakeFront($("#start"), $("#still"));
 void showRecent();
 void showShared();
 

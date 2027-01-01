@@ -22,6 +22,7 @@ try {
 <link rel="modulepreload" href="studio/device.js">
 <link rel="modulepreload" href="studio/files.js">
 <link rel="modulepreload" href="studio/folder.js">
+<link rel="modulepreload" href="studio/front.js">
 <link rel="modulepreload" href="studio/github.js">
 <link rel="modulepreload" href="studio/glide.js">
 <link rel="modulepreload" href="studio/page.js">
@@ -76,7 +77,7 @@ try {
       <label class="drop"><input id="folder" type="file" webkitdirectory multiple><span>Choose a project folder</span><small>or drop it anywhere on this page</small></label>
       <p class="note">Folders are read on this device and never uploaded. A website's address is sent to our own service, which pictures it and keeps nothing. Nothing is shared unless you approve it. No project code is run.</p>
     </form>
-    <img loading="lazy" srcset="samples/hero-720.webp 720w, samples/hero.webp 1400w" sizes="(max-width: 900px) calc(100vw - 40px), (max-width: 1440px) 45vw, 600px" src="samples/hero.webp" width="1400" height="929" alt="Fornax Suites on a laptop, with Kukuye and Cabra Malawi on phones">
+    <div class="shown"><img data-moves="hero" loading="lazy" srcset="samples/hero-720.webp 720w, samples/hero.webp 1400w" sizes="(max-width: 900px) calc(100vw - 40px), (max-width: 1440px) 45vw, 600px" src="samples/hero.webp" width="1400" height="929" alt="Fornax Suites on a laptop, Kukuye on a tablet and Cabra Malawi on a phone"><button id="still" class="button quiet" type="button" hidden>Pause scroll</button></div>
   </div>
 
   <section class="samples recent" id="recent" aria-labelledby="recent-title" hidden>
@@ -87,11 +88,11 @@ try {
 
   <section class="samples" aria-labelledby="samples-title">
     <h2 id="samples-title">Finished samples</h2>
-    <p>Open one to see its page, cover and section, and try changing it.</p>
+    <p>Open one to see its screen, page, cover and section, and try changing it.</p>
     <ul>
-      <li><button type="button" data-sample="fornax-suites"><img loading="lazy" srcset="samples/cover-fornax-suites-720.webp 720w, samples/cover-fornax-suites.webp 960w" sizes="(max-width: 660px) calc(100vw - 40px), 400px" src="samples/cover-fornax-suites.webp" width="960" height="600" alt=""><b>Fornax Suites</b><span>A booking website, on a laptop</span></button></li>
-      <li><button type="button" data-sample="cabra-malawi"><img loading="lazy" srcset="samples/cover-cabra-malawi-720.webp 720w, samples/cover-cabra-malawi.webp 960w" sizes="(max-width: 660px) calc(100vw - 40px), 400px" src="samples/cover-cabra-malawi.webp" width="960" height="600" alt=""><b>Cabra Malawi</b><span>A company website, on phones</span></button></li>
-      <li><button type="button" data-sample="mockup-maker"><img loading="lazy" srcset="samples/cover-mockup-maker-720.webp 720w, samples/cover-mockup-maker.webp 960w" sizes="(max-width: 660px) calc(100vw - 40px), 400px" src="samples/cover-mockup-maker.webp" width="960" height="600" alt=""><b>Mockup Maker</b><span>A free web tool, on a laptop</span></button></li>
+      <li><button type="button" data-sample="fornax-suites"><img data-moves="fornax-suites" loading="lazy" srcset="samples/cover-fornax-suites-720.webp 720w, samples/cover-fornax-suites.webp 960w" sizes="(max-width: 660px) calc(100vw - 40px), 400px" src="samples/cover-fornax-suites.webp" width="960" height="600" alt=""><b>Fornax Suites</b><span>A booking website, on a laptop</span></button></li>
+      <li><button type="button" data-sample="cabra-malawi"><img data-moves="cabra-malawi" loading="lazy" srcset="samples/cover-cabra-malawi-720.webp 720w, samples/cover-cabra-malawi.webp 960w" sizes="(max-width: 660px) calc(100vw - 40px), 400px" src="samples/cover-cabra-malawi.webp" width="960" height="600" alt=""><b>Cabra Malawi</b><span>A company website, on phones</span></button></li>
+      <li><button type="button" data-sample="mockup-maker"><img data-moves="mockup-maker" loading="lazy" srcset="samples/cover-mockup-maker-720.webp 720w, samples/cover-mockup-maker.webp 960w" sizes="(max-width: 660px) calc(100vw - 40px), 400px" src="samples/cover-mockup-maker.webp" width="960" height="600" alt=""><b>Mockup Maker</b><span>A free web tool, on a laptop</span></button></li>
     </ul>
   </section>
 
@@ -107,14 +108,15 @@ try {
     <ol>
       <li><b>Choose a project.</b> Paste a public GitHub link or the address of a live website. For a private project, choose its folder.</li>
       <li><b>Check what it found.</b> Change the words, pictures, links and colour until they are right.</li>
-      <li><b>Pick what to make.</b> The buttons above the preview switch between a page, a cover and a section.</li>
-      <li><b>Take it with you.</b> Download the page or cover, or copy the section's code.</li>
+      <li><b>Pick what to make.</b> The buttons above the preview switch between a screen, a page, a cover and a section. A screen can be a laptop, a tablet or a phone.</li>
+      <li><b>Take it with you.</b> Download the video, page or cover, or copy the code.</li>
     </ol>
   </section>
 
   <section class="makes" aria-labelledby="makes-title">
     <h2 id="makes-title">What you can make</h2>
     <dl>
+      <div><dt>A screen</dt><dd>Your project on a laptop, a tablet or a phone, each with the layout it really has there. Take the video, or the code that shows the live website, for any project of yours.</dd></div>
       <div><dt>A page</dt><dd>One HTML file with its pictures inside. Name it index.html and put it on any web host.</dd></div>
       <div><dt>A cover</dt><dd>A 1600 × 1000 picture for a portfolio card or a post, or a short video that scrolls through your site. It works even when a project has no pictures.</dd></div>
       <div><dt>A section</dt><dd>A designed block for a website you already have, in three layouts. Copy the HTML, or install it as a React component.</dd></div>
@@ -125,7 +127,7 @@ try {
   <aside class="blender">
     <img src="samples/screens.webp" width="2173" height="560" alt="Projects on a vintage TV, a roll-up banner, a 1980s computer, a billboard, a dark laptop and a street screen" loading="lazy">
     <h2>Every screen is made in Blender</h2>
-    <p>Laptops, phones, a tablet, a monitor, vintage screens, a street screen, a banner and a billboard. They are 3D models, lit and rendered like product photos. Want your own product or scene? You can ask for a custom Blender image, for a fee.</p>
+    <p>Laptops, tablets, phones, a monitor, vintage screens, a street screen, a banner and a billboard. They are 3D models, lit and rendered like product photos. Want your own product or scene? You can ask for a custom Blender image, for a fee.</p>
     <p>Live Cover is free to use, and what you make with it is yours, also for paid work. The tool itself may not be resold. <a href="https://github.com/Robxc/live-cover/blob/main/LICENSE">Read the licence</a>.</p>
     <a class="button quiet" href="https://robert-showcase.vercel.app/#contact">Ask for a custom image</a>
   </aside>
@@ -133,12 +135,23 @@ try {
 
 <main>
   <section class="stage" aria-label="Preview">
-    <fieldset class="segments devices" aria-label="What to preview">
-      <label><input type="radio" name="device" value="1280" checked><span>Computer</span></label>
-      <label><input type="radio" name="device" value="390"><span>Phone</span></label>
-      <label><input type="radio" name="device" value="cover"><span>Cover</span></label>
-      <label><input type="radio" name="device" value="section"><span>Section</span></label>
-    </fieldset>
+    <div class="choose">
+      <fieldset class="segments devices" aria-label="What to make">
+        <label><input type="radio" name="device" value="screen"><span>Screen</span></label>
+        <label><input type="radio" name="device" value="page" checked><span>Page</span></label>
+        <label><input type="radio" name="device" value="cover"><span>Cover</span></label>
+        <label><input type="radio" name="device" value="section"><span>Section</span></label>
+      </fieldset>
+      <fieldset class="segments devices" data-for="screen" aria-label="Screen to show it on" hidden>
+        <label><input type="radio" name="quick" value="laptop"><span>Laptop</span></label>
+        <label><input type="radio" name="quick" value="tablet-upright"><span>Tablet</span></label>
+        <label><input type="radio" name="quick" value="phone"><span>Phone</span></label>
+      </fieldset>
+      <fieldset class="segments devices" data-for="page" aria-label="Size to see the page at">
+        <label><input type="radio" name="width" value="1280" checked><span>On a computer</span></label>
+        <label><input type="radio" name="width" value="390"><span>On a phone</span></label>
+      </fieldset>
+    </div>
     <div class="view"><iframe id="preview" title="Preview website" sandbox="allow-same-origin allow-scripts allow-forms allow-popups"></iframe><canvas id="cover" width="1600" height="1000" role="img" aria-label="Cover" hidden></canvas><button id="scroll" class="button" type="button" hidden>Pause scroll</button></div>
     <p id="status" role="status"></p>
   </section>
@@ -232,6 +245,16 @@ try {
       <p>Every visitor to this site will see the cover, name, short description and website or code link. Share only work you may show publicly. You can take it down from this browser at any time.</p>
       <div><button id="share-now" class="button quiet" type="button">Approve and share</button><button id="unshare" class="button quiet" type="button" hidden>Take it down</button></div>
     </details>
+    <div class="download" data-for="screen" hidden>
+      <fieldset class="segments" aria-label="What the screen shows">
+        <label><input type="radio" name="shows" value="video" checked><span>Video</span></label>
+        <label><input type="radio" name="shows" value="live"><span>Live website</span></label>
+      </fieldset>
+      <p id="screen-note"></p>
+      <button id="film-screen" class="button" type="button">Download MP4</button>
+      <button id="still-screen" class="button quiet" type="button">Download picture</button>
+      <button id="copy-live" class="button" type="button" hidden>Copy embed code</button>
+    </div>
     <div class="download" data-for="page">
       <p>One file that opens in any browser. Name it <b>index.html</b> to put it online.</p>
       <button id="download" class="button" type="button">Download page</button>

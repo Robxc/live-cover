@@ -1,4 +1,4 @@
-import { drawable, scene } from "./device.js";
+import { deviceOf, drawable, isTall, part, scene } from "./device.js";
 import { glide, glideLength } from "./glide.js";
 import { textOn } from "./theme.js";
 
@@ -126,13 +126,44 @@ export async function openCover(project) {
   return moved(canvas, shown, () => ctx.drawImage(image, x, at, wide, high));
 }
 
+const nameOf = ({ pictures: [lead], wide, upright }) => (lead.cutout ? "" : isTall(lead) ? upright : wide);
+/** The project's lead picture on one device, with nothing behind it. */
+export const onDevice = (project, scale) => part(project.pictures[0], nameOf(project), project.glides, project.fine, scale);
+
+/**
+ * Only the device with the project on it, large, on the cover's colour. This is for pages that already have
+ * words of their own. Without a device it is the plain screen, to put in a frame you already have.
+ */
+export async function openScreen(project) {
+  const { pictures: [lead], fine, look, accent } = project;
+  const name = nameOf(project);
+  // Upright devices fill more of the picture, so they are drawn at full size.
+  const shown = await onDevice(project, fine && isTall(lead) ? 1 : undefined);
+  const image = shown.canvas;
+  const [w, h] = [image.naturalWidth ?? image.width, image.naturalHeight ?? image.height];
+  const even = (size) => Math.round(size / 2) * 2;
+  const size = !name ? { width: even(Math.min(w, 1600)), height: even((Math.min(w, 1600) * h) / w) } : isTall(lead) ? { width: 1080, height: 1440 } : coverSize;
+  const canvas = Object.assign(document.createElement("canvas"), size);
+  const ctx = canvas.getContext("2d");
+  ctx.imageSmoothingQuality = "high";
+  ctx.fillStyle = name || lead.cutout ? grounds[look](accent)[0] : "#fff";
+  ctx.fillRect(0, 0, size.width, size.height);
+  if (!name) return moved(canvas, shown, () => ctx.drawImage(image, 0, 0, size.width, size.height));
+  // The device is centred, not the picture of it, which also holds its shadow.
+  const { width, body } = await deviceOf(name);
+  const [left, top, right, bottom] = body.map((value) => (value / width) * w);
+  const scale = Math.min((size.width * 0.84) / (right - left), (size.height * 0.84) / (bottom - top));
+  const [x, y] = [size.width / 2 - ((left + right) / 2) * scale, size.height / 2 - ((top + bottom) / 2) * scale];
+  return moved(canvas, shown, () => ctx.drawImage(image, x, y, w * scale, h * scale));
+}
+
 function moved(canvas, shown, lay) {
   if (!shown.paint) {
     lay();
     return { canvas };
   }
   const ctx = canvas.getContext("2d");
-  const under = Object.assign(document.createElement("canvas"), coverSize);
+  const under = Object.assign(document.createElement("canvas"), { width: canvas.width, height: canvas.height });
   under.getContext("2d").drawImage(canvas, 0, 0);
   const paint = (share) => {
     shown.paint(share);
@@ -142,6 +173,9 @@ function moved(canvas, shown, lay) {
   paint(0);
   return { canvas, paint };
 }
+
+/** What a film is saved as here: MP4 where the browser can, which is Chrome, Edge and Safari. */
+export const filmName = () => (globalThis.MediaRecorder?.isTypeSupported("video/mp4;codecs=avc1.640028") ? "MP4" : "video");
 
 /** Films one round of a moving cover, in real time. */
 export async function filmCover(cover) {

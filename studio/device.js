@@ -11,6 +11,7 @@ export const screens = {
   "laptop-dark": { label: "Dark laptop" },
   monitor: { label: "Monitor" },
   tablet: { label: "Tablet" },
+  "tablet-upright": { label: "Tablet, upright", upright: true },
   phone: { label: "Phone", upright: true },
   slab: { label: "Android phone", upright: true },
   "old-computer": { label: "1980s computer" },
@@ -19,6 +20,9 @@ export const screens = {
   street: { label: "Street screen", upright: true },
   banner: { label: "Roll-up banner", upright: true },
 };
+
+/** The size a website is pictured at for a device. See cloudflare/pictures.js. */
+export const sizeFor = (name) => (/^tablet/.test(name) ? name : screens[name]?.upright ? "phone" : "computer");
 
 /** One name for each picture. Phones in a group turn inwards. */
 export function phonesFor(count, name = "phone") {
@@ -97,6 +101,9 @@ const fetched = async (file) => {
   return response;
 };
 const specs = once(async () => (await fetched("devices.json")).json());
+
+/** A device's own measures. */
+export const deviceOf = async (name) => (await specs())[name];
 
 const opened = new Map();
 function openDevice(name) {
@@ -219,7 +226,7 @@ export async function moving(picture, name) {
   picture.moves ??= {};
   picture.moves[name || "plain"] ??= (async () => {
     const [image, frame] = await Promise.all([drawable(picture), device ? frameOf(name) : null]);
-    const width = Math.min(phone ? 640 : 1280, picture.width);
+    const width = Math.min(phone && name !== "tablet-upright" ? 640 : 1280, picture.width);
     const strip = surface(width, (width / ratio) * (1 + further));
     const ctx = strip.getContext("2d");
     ctx.imageSmoothingQuality = "high";
@@ -246,8 +253,8 @@ function openPainter() {
   const add = (kind, code) => { const shader = gl.createShader(kind); gl.shaderSource(shader, code); gl.compileShader(shader); gl.attachShader(program, shader); };
   add(gl.VERTEX_SHADER, "#version 300 es\nvoid main(){vec2 p=vec2(gl_VertexID%2,gl_VertexID/2);gl_Position=vec4(p*4.-1.,0,1);}");
   add(gl.FRAGMENT_SHADER, `#version 300 es
-precision highp float;uniform mat3 flatten_;uniform vec4 look;uniform float high;uniform sampler2D strip;out vec4 o;
-void main(){vec3 q=flatten_*vec3(vec2(gl_FragCoord.x,high-gl_FragCoord.y)/${detail},1);vec2 p=q.xy/q.z;
+precision highp float;uniform mat3 flatten_;uniform vec4 look;uniform float high;uniform float fine;uniform sampler2D strip;out vec4 o;
+void main(){vec3 q=flatten_*vec3(vec2(gl_FragCoord.x,high-gl_FragCoord.y)/fine,1);vec2 p=q.xy/q.z;
 vec2 side=vec2(1.,1./look.w);vec2 away=max(abs((p-.5)*side)-side*.5+look.z,0.);
 vec3 c=texture(strip,clamp(vec2(p.x,(p.y+look.x)*look.y),0.,1.)).rgb;
 if(p.x<0.||p.x>1.||p.y<0.||p.y>1.||length(away)>look.z&&look.z>0.)discard;o=vec4(c,1);}`);
@@ -255,11 +262,11 @@ if(p.x<0.||p.x>1.||p.y<0.||p.y>1.||length(away)>look.z&&look.z>0.)discard;o=vec4
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
   gl.useProgram(program);
   const at = (name) => gl.getUniformLocation(program, name);
-  const [flat, look, high] = [at("flatten_"), at("look"), at("high")];
+  const [flat, look, high, fine] = [at("flatten_"), at("look"), at("high"), at("fine")];
   const textures = new WeakMap();
-  return ({ strip, further, device }, share) => {
+  return ({ strip, further, device }, share, scale) => {
     if (gl.isContextLost()) return null;
-    const [width, height] = [Math.round(device.width * detail), Math.round(device.height * detail)];
+    const [width, height] = [Math.round(device.width * scale), Math.round(device.height * scale)];
     if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
     gl.viewport(0, 0, width, height);
     if (!textures.has(strip)) {
@@ -275,14 +282,15 @@ if(p.x<0.||p.x>1.||p.y<0.||p.y>1.||length(away)>look.z&&look.z>0.)discard;o=vec4
     gl.uniformMatrix3fv(flat, true, flatten(device.corners));
     gl.uniform4f(look, share * further, 1 / (1 + further), device.round, device.ratio);
     gl.uniform1f(high, height);
+    gl.uniform1f(fine, scale);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     return canvas;
   };
 }
 
-/** One picture of a scene: a canvas, and how to redraw it when it moves. */
-async function part(picture, name, glides, fine) {
+/** One picture on its device: a canvas, and how to redraw it when it moves. */
+export async function part(picture, name, glides, fine, scale = detail) {
   const move = glides ? await moving(picture, name) : null;
   if (!move) return { canvas: name ? (await mounted(picture, name)).pixels : await drawable(picture) };
   if (!name) {
@@ -295,14 +303,14 @@ async function part(picture, name, glides, fine) {
   painter ??= openPainter() ?? false;
   if (!painter) return { canvas: (await mounted(picture, name)).pixels };
   const { pixels: over } = fine ? await cutOf(name).catch(() => move.frame) : move.frame;
-  const canvas = surface(move.frame.width * detail, move.frame.height * detail);
+  const canvas = surface(move.frame.width * scale, move.frame.height * scale);
   const ctx = canvas.getContext("2d");
   const frame = surface(canvas.width, canvas.height);
   const cut = frame.getContext("2d");
   cut.imageSmoothingQuality = "high";
   cut.drawImage(over, 0, 0, frame.width, frame.height);
   const paint = (share) => {
-    const glass = painter(move, share);
+    const glass = painter(move, share, scale);
     if (!glass) return;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(glass, 0, 0);

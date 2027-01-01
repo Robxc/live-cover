@@ -26,6 +26,14 @@ export function embedCode(address, title) {
   return url && `<iframe src="${escape(url)}" title="${escape(title)}" loading="lazy" style="display:block;width:100%;height:min(720px,85vh);border:0;border-radius:12px"></iframe>`;
 }
 
+const home = "https://robxc.github.io/live-cover/screen/";
+/** The live website on a device, for any site. It needs nothing online but the website itself. */
+export const screenQuery = (on, site) => `?${new URLSearchParams({ on, site })}`;
+export function screenCode(on, site, title, { width, height }, upright) {
+  const url = safeUrl(site);
+  return url.startsWith("https:") ? `<iframe src="${escape(home + screenQuery(on, url))}" title="${escape(title)}, live" loading="lazy" style="display:block;width:100%;${upright ? "max-width:480px;margin-inline:auto;" : ""}aspect-ratio:${width}/${height};border:0;color-scheme:light"></iframe>` : "";
+}
+
 const image = (picture, extra = "") => `<img src="${picture.src}" width="${picture.width}" height="${picture.height}" alt="${escape(picture.alt)}"${extra}>`;
 // "mounted" is the picture already on a device made in Blender.
 const shot = (picture, extra) =>
