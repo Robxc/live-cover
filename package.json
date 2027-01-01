@@ -7,5 +7,5 @@
   "scripts": {
     "registry": "node registry.js", "start": "node serve.js", "test": "node --test" },
   "engines": { "node": ">=21" },
-  "license": "MIT"
+  "license": "SEE LICENSE IN LICENSE"
 }

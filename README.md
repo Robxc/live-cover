@@ -162,4 +162,16 @@ After adding or changing a device, open [http://localhost:4310/devices/frames.ht
 
 Designed and built by [Robert](https://robert-showcase.vercel.app). Uses the [Archivo](https://fonts.google.com/specimen/Archivo) typeface under the [Open Font License](fonts/OFL.txt). Room light and reflections come from [Poly Haven](https://polyhaven.com) (CC0).
 
-The code has an [MIT licence](LICENSE). The sample websites, their photos and their logos belong to their owners.
+The sample websites, their photos and their logos belong to their owners.
+
+## Licence
+
+Live Cover is free to use, also for paid work, under the [Live Cover Licence](LICENSE). In short:
+
+- The pages, covers, videos and sections you make are yours. You can publish and sell them, with no credit needed.
+- You can run a copy on your own computer and change it for yourself.
+- You can't sell or share the tool, host a copy for others, or take the device pictures out to use in another product.
+
+The [section component](#add-a-section-to-your-site) has its own [MIT licence](r/LICENSE), so you can use it in any project. Versions published before this licence was added stay under the MIT licence.
+
+Want to do something else with it? [Ask me](https://robert-showcase.vercel.app/#contact).
