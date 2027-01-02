@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { parseSite, siteName } from "../studio/site.js";
 import worker, { framable, publicSite } from "../cloudflare/pictures.js";
 import { sizes } from "../cloudflare/sizes.js";
+import { drive, strict } from "../cloudflare/strict.js";
 import { settle, tallest, walk } from "../cloudflare/walk.js";
 import { screens, sizeFor } from "../studio/device.js";
 
@@ -31,6 +32,32 @@ test("each device gets a size the service knows, and unknown sizes are turned aw
   assert.equal(asked[0][1].waitForTimeout, settle, "the page gets its time before the picture");
   for (const bad of ["huge", "constructor", "__proto__"]) assert.equal((await send("https://a.com/", { ip: "4.4.4.4", size: bad })).response.status, 400, bad);
   for (const size of Object.keys(sizes)) assert.doesNotThrow(() => new Function(walk(size)), size);
+});
+
+test("websites that turn away added scripts are known by their rules", () => {
+  const says = (policy) => strict(new Headers(policy ? { "content-security-policy": policy } : {}));
+  for (const open of ["", "frame-ancestors 'none'", "default-src 'self' https: 'unsafe-inline'", "default-src 'self'; script-src 'self' 'unsafe-inline'"]) assert.equal(says(open), false, open);
+  for (const closed of ["default-src 'self'", "script-src 'self' 'sha256-abc='", "script-src 'unsafe-inline' 'nonce-abc'", "default-src 'unsafe-inline'; script-src-elem 'self'", "sandbox", "frame-ancestors *, script-src 'none'"]) assert.equal(says(closed), true, closed);
+});
+
+test("those websites are pictured by driving the browser, which is always closed again", async () => {
+  const closed = [], asked = [], before = globalThis.fetch;
+  globalThis.fetch = async () => new Response("", { headers: { "content-security-policy": "script-src 'self'" } });
+  const BROWSER = {
+    quickAction: () => assert.fail("a snapshot cannot do it"),
+    script: async (...call) => { asked.push(call); return Response.json({ success: true, result: { screenshot: "A".repeat(200), content: "<title>Shop</title>" } }, { status: asked.length === 1 ? 200 : 429, headers: { "cf-browser-session-id": "s1" } }); },
+    closeSession: async (id) => { closed.push(id); },
+  };
+  const go = () => worker.fetch(new Request("https://x.workers.dev/?size=phone", { method: "POST", headers: { Origin: "https://robxc.github.io", "CF-Connecting-IP": "5.5.5.5" }, body: 'https://a.com/"+alert(1)+"' }), { BROWSER });
+  try {
+    const first = await (await go()).json(), second = await go();
+    assert.equal(first.title, "Shop");
+    assert.equal(second.status, 429);
+    assert.equal(second.headers.get("Retry-After"), "21");
+    assert.deepEqual(closed, ["s1", "s1"]);
+    assert.ok(asked[0][0].includes("https://a.com/%22+alert(1)+%22"), "an address stays an address");
+  } finally { globalThis.fetch = before; }
+  for (const size of Object.keys(sizes)) assert.doesNotThrow(() => new Function("return " + drive("https://a.com/", size)), size);
 });
 
 test("no picture is taller than a WebP can be", () => {

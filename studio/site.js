@@ -6,8 +6,8 @@ import { plain, tidyName } from "./read.js";
 
 // The small program in cloudflare/pictures.js.
 const service = "https://live-cover-pictures.iamjohn-roberts12.workers.dev";
-// It takes one picture every 10 seconds, for everyone together.
-const turn = 11_000;
+// It takes one picture every 10 seconds, for everyone together, and says so when it needs longer.
+const turn = 11;
 
 /** Addresses only the owner can open are never sent. */
 export function canPicture(address) {
@@ -30,7 +30,7 @@ export async function pictureSite(address, size = "computer") {
   const ask = () => fetch(`${service}?size=${size}`, { method: "POST", body: origin + pathname, signal: AbortSignal.timeout(60_000), referrerPolicy: "no-referrer" });
   let response = await ask();
   if (response.status === 429) {
-    await new Promise((done) => setTimeout(done, turn));
+    await new Promise((done) => setTimeout(done, 1000 * Math.min(Number(response.headers.get("Retry-After")) || turn, 30)));
     response = await ask();
   }
   if (!response.ok) throw new Error(response.status === 429 ? "limit" : "failed");

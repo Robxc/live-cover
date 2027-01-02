@@ -122,6 +122,7 @@ Whoever shared a preview can update it or take it down from the same browser. Vi
 - GitHub lets each visitor look up about 15 projects an hour. Folders have no limit.
 - From a folder, only the README, a few description files such as `package.json`, and pictures are opened. Files that can hold secrets, such as `.env`, keys, logs and database copies, are dropped first and never opened.
 - To picture a website, only its public address is sent, without anything after a `?`. It goes to our own small service ([`cloudflare/pictures.js`](cloudflare/pictures.js)), which keeps nothing.
+- Pop-ups and cookie notices are hidden in the picture. Nothing in them is pressed or accepted. The live website itself still shows them.
 - A very long page is pictured down to its first five screens on a tablet or phone.
 - Everyone shares about 10 minutes of picture time a day. After that, covers use screenshots or words until the next day.
 - Everything that moves has a pause button, and stays still for people who ask their device for less motion. To make the whole page scroll too, tick **Scroll the whole page by itself** under **Links**.

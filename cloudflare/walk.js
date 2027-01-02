@@ -2,6 +2,7 @@
 // It walks down first, so pictures and sections that wait to be seen are there. Some websites show a
 // section only while it is on screen, or hold one still while the visitor scrolls. In one tall picture
 // those would leave empty space, so each part is kept as it looked in view and that space is closed.
+// Pop-ups and cookie notices are only hidden: nothing is pressed, so nothing is agreed to.
 import { sizes } from "./sizes.js";
 
 /** How long the page gets for all of it, in milliseconds. */
@@ -33,6 +34,35 @@ export const walk = (size) => `(async () => {
       if (!kept || seen > kept.seen + 0.01 || (seen > kept.seen - 0.01 && off < kept.off - 1)) best.set(part, { seen, off, look: look(style) });
     }
   };
+  const covers = ({ width, height }) => width >= innerWidth * 0.9 && height >= high * 0.9;
+  // Some websites scroll a tall page inside a frame that is fixed to the screen.
+  const inside = (part) => covers(part.getBoundingClientRect()) && [...part.children].find((child) => child.offsetHeight > high * 1.5);
+  // What opens over a page on its own: a dialog, a see-through sheet across it, or a cookie notice.
+  const dialogs = 'dialog,[aria-modal="true"],[role="dialog"],[role="alertdialog"]';
+  const clear = () => {
+    const front = document.elementsFromPoint(innerWidth / 2, high / 2)[0];
+    let hidden = 0;
+    for (const part of document.body.querySelectorAll("*")) {
+      const style = getComputedStyle(part);
+      if (style.position !== "fixed" && !part.matches("dialog[open]")) continue;
+      const box = part.getBoundingClientRect();
+      if (!box.width || !box.height || style.visibility === "hidden" || inside(part) || part.querySelector("main")) continue;
+      const colour = style.backgroundColor, clearly = colour.startsWith("rgba(") && !colour.endsWith(", 0)");
+      const sheet = covers(box) && part.contains(front) && Number(style.zIndex) > 0 && (clearly || style.backdropFilter !== "none");
+      const words = part.innerText ?? "";
+      const notice = words.length < 3000 && /cookie|consent|gdpr/i.test(words) && part.querySelector("button,a,[role=button]") && !part.matches("nav,header") && !part.querySelector("nav");
+      if (!part.matches(dialogs) && ![...part.querySelectorAll(dialogs)].some((one) => one.offsetHeight) && !sheet && !notice) continue;
+      part.style.setProperty("display", "none", "important");
+      hidden += 1;
+    }
+    // A pop-up often stops the page behind it from scrolling.
+    if (hidden) for (const part of [document.documentElement, document.body]) {
+      const style = getComputedStyle(part);
+      if (style.overflowY === "hidden") part.style.setProperty("overflow-y", "visible", "important");
+      if (style.position === "fixed") part.style.setProperty("position", "static", "important");
+    }
+  };
+  clear();
   note(true);
   const step = Math.round(high * 0.4);
   for (let top = 0; top < Math.min(page.scrollHeight, 5000) && performance.now() - began < 3000; top += step) {
@@ -42,6 +72,13 @@ export const walk = (size) => `(async () => {
   }
   go(0);
   await rest(350);
+  clear();
+  for (const part of document.body.querySelectorAll("*")) {
+    const inner = getComputedStyle(part).position === "fixed" && inside(part);
+    if (!inner) continue;
+    part.style.cssText += ";position:relative!important;inset:auto!important;height:auto!important;overflow:clip!important";
+    inner.style.cssText += ";transform:none!important";
+  }
   // Bars that float over the page belong to one moment of scrolling, not to a place on it.
   const floats = (part) => { for (; part; part = part.parentElement) if (getComputedStyle(part).position === "fixed") return true; return false; };
   const rules = [];
@@ -55,9 +92,10 @@ export const walk = (size) => `(async () => {
     part.setAttribute("data-live-cover", ++count);
     rules.push('[data-live-cover="' + count + '"]{transition:none!important;' + changed.map((name) => name + ":" + kept.look[name] + "!important").join(";") + "}");
   }
-  const sheet = document.createElement("style");
-  sheet.textContent = rules.join("");
-  document.head.append(sheet);
+  // Made this way, a website's own rules about styles do not turn it away.
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync(rules.join(""));
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
   // A section held still sits in a much taller box, whose empty rest is only there to scroll through.
   const empty = (part) => {
     const style = getComputedStyle(part);

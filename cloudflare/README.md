@@ -19,7 +19,7 @@ Keeps the previews that creators choose to show to everyone. One Cloudflare Page
 
 Add `?size=` to picture a site as a `tablet`, `tablet-upright` or `phone` shows it. Without it, the picture is taken as on a computer. The answer also says whether the site may be shown inside other sites.
 
-The free plan gives 10 minutes of browser time a day and one picture every 10 seconds, for everyone together. Past that it stops until the next day, and nothing is charged. The tool then falls back to screenshots or words.
+The free plan gives 10 minutes of browser time a day and one picture every 10 seconds, for everyone together. Websites with strict security rules need a browser of their own ([`strict.js`](strict.js)), which opens once every 20 seconds. Past that it stops until the next day, and nothing is charged. The tool then falls back to screenshots or words.
 
 ## Look after it
 
