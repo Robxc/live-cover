@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parseSite, siteName } from "../studio/site.js";
-import worker, { framable, publicSite, walk } from "../cloudflare/pictures.js";
+import worker, { framable, publicSite } from "../cloudflare/pictures.js";
 import { sizes } from "../cloudflare/sizes.js";
+import { settle, walk } from "../cloudflare/walk.js";
 import { screens, sizeFor } from "../studio/device.js";
 
 // The service also asks the website itself whether it may be shown inside others.
@@ -27,6 +28,7 @@ test("each device gets a size the service knows, and unknown sizes are turned aw
   const { response, asked } = await send("https://a.com/", { ip: "4.4.4.4", size: "phone" });
   assert.equal((await response.json()).size, "phone");
   assert.deepEqual(asked[0][1].viewport, sizes.phone);
+  assert.equal(asked[0][1].waitForTimeout, settle, "the page gets its time before the picture");
   for (const bad of ["huge", "constructor", "__proto__"]) assert.equal((await send("https://a.com/", { ip: "4.4.4.4", size: bad })).response.status, 400, bad);
   for (const size of Object.keys(sizes)) assert.doesNotThrow(() => new Function(walk(size)), size);
 });

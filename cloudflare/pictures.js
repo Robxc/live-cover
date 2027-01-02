@@ -3,6 +3,7 @@
 // A Cloudflare Worker on the free plan, with a browser bound as BROWSER. Nothing is kept.
 
 import { sizes } from "./sizes.js";
+import { settle, walk } from "./walk.js";
 
 const origins = ["https://robxc.github.io", "http://localhost:4310"];
 const perVisitor = 12;
@@ -28,12 +29,6 @@ function allowed(who, now = Date.now()) {
   seen.set(who, [...times, now]);
   return true;
 }
-
-
-// Walks down the page first, so pictures and sections that wait to be seen are there. Small screens make
-// very long pages, and a cover only reaches the first five screens, so the rest is cut off to stay sharp.
-export const walk = (size) =>
-  `(async()=>{const s=document.scrollingElement,most=${size === "computer" ? 0 : sizes[size].height * 5};for(let y=0;y<Math.min(s.scrollHeight,5000);y+=600){scrollTo({top:y,behavior:'instant'});await new Promise(r=>setTimeout(r,120))}scrollTo({top:0,behavior:'instant'});if(most&&s.scrollHeight>most){document.documentElement.style.cssText+=';height:'+most+'px!important;overflow:hidden!important';document.body.style.cssText+=';position:relative!important;height:'+most+'px!important;min-height:0!important;overflow:clip!important'}})()`;
 
 /** Whether a website lets other sites show it inside them, from the rules it sends. One that names this tool does. */
 export function framable(headers) {
@@ -75,7 +70,7 @@ export default {
         viewport: sizes[size],
         gotoOptions: { waitUntil: "networkidle2", timeout: 25_000 },
         addScriptTag: [{ content: walk(size) }],
-        waitForTimeout: 2500,
+        waitForTimeout: settle,
         bestAttempt: true,
         screenshotOptions: { fullPage: true, type: "webp", quality: 82 },
       });

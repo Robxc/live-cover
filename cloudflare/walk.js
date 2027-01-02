@@ -1,0 +1,77 @@
+// What the picture service does on a page before it takes the picture, as text, because it runs there.
+// It walks down first, so pictures and sections that wait to be seen are there. Some websites show a
+// section only while it is on screen, or hold one still while the visitor scrolls. In one tall picture
+// those would leave empty space, so each part is kept as it looked in view and that space is closed.
+import { sizes } from "./sizes.js";
+
+/** How long the page gets for all of it, in milliseconds. */
+export const settle = 5000;
+
+// Small screens make very long pages, and a cover only reaches the first five screens, so the rest is
+// cut off to stay sharp.
+export const walk = (size) => `(async () => {
+  const most = ${size === "computer" ? 0 : sizes[size].height * 5};
+  const page = document.scrollingElement, high = innerHeight, best = new Map(), began = performance.now();
+  const rest = (time) => new Promise((done) => setTimeout(done, time));
+  const go = (top) => scrollTo({ top, behavior: "instant" });
+  const look = (style) => ({ opacity: style.opacity, visibility: style.visibility, transform: style.transform, translate: style.translate, scale: style.scale, rotate: style.rotate, filter: style.filter, "clip-path": style.clipPath });
+  // How each part looks when it is most visible, and then nearest the middle of the screen.
+  const note = (first) => {
+    for (const part of document.body.querySelectorAll("*")) {
+      const kept = best.get(part);
+      if (kept === null) continue;
+      const box = part.getBoundingClientRect();
+      if (!box.width || !box.height || box.bottom <= 0 || box.top >= high || box.right <= 0 || box.left >= innerWidth) continue;
+      const middle = (box.top + box.bottom) / 2;
+      // The first screen is pictured from the top, so it is right as it is.
+      if (first) { if (middle < high) best.set(part, null); continue; }
+      const style = getComputedStyle(part);
+      const seen = style.visibility === "hidden" ? 0 : Number(style.opacity), off = Math.abs(middle - high / 2);
+      if (!kept || seen > kept.seen + 0.01 || (seen > kept.seen - 0.01 && off < kept.off - 1)) best.set(part, { seen, off, look: look(style) });
+    }
+  };
+  note(true);
+  const step = Math.round(high * 0.4);
+  for (let top = 0; top < Math.min(page.scrollHeight, 5000) && performance.now() - began < 3000; top += step) {
+    go(top);
+    await rest(90);
+    if (top) note();
+  }
+  go(0);
+  await rest(350);
+  // Bars that float over the page belong to one moment of scrolling, not to a place on it.
+  const floats = (part) => { for (; part; part = part.parentElement) if (getComputedStyle(part).position === "fixed") return true; return false; };
+  const rules = [];
+  let count = 0;
+  for (const [part, kept] of best) {
+    if (!kept || !part.isConnected) continue;
+    const now = look(getComputedStyle(part));
+    // Only what has gone again is brought back. Everything else is right as the website left it.
+    if (kept.seen - (now.visibility === "hidden" ? 0 : Number(now.opacity)) < 0.05 || floats(part)) continue;
+    const changed = Object.keys(now).filter((name) => now[name] !== kept.look[name]);
+    part.setAttribute("data-live-cover", ++count);
+    rules.push('[data-live-cover="' + count + '"]{transition:none!important;' + changed.map((name) => name + ":" + kept.look[name] + "!important").join(";") + "}");
+  }
+  const sheet = document.createElement("style");
+  sheet.textContent = rules.join("");
+  document.head.append(sheet);
+  // A section held still sits in a much taller box, whose empty rest is only there to scroll through.
+  const empty = (part) => {
+    const style = getComputedStyle(part);
+    return !part.innerText?.trim() && !part.matches("img,video,canvas,svg,iframe,input") && !part.querySelector("img,video,canvas,svg,iframe,input") && style.backgroundImage === "none" && style.backgroundColor.endsWith(", 0)") && style.borderTopWidth === "0px";
+  };
+  for (const part of document.body.querySelectorAll("*")) {
+    if (part.matches(".pin-spacer")) part.style.setProperty("padding-bottom", "0", "important");
+    if (getComputedStyle(part).position !== "sticky") continue;
+    const box = part.parentElement, before = box.offsetHeight, need = part.offsetHeight;
+    if (need < high * 0.5 || before < need + high * 0.3) continue;
+    const was = box.style.cssText;
+    box.style.cssText += ";height:auto!important;min-height:0!important";
+    if (box.offsetHeight < need) box.style.cssText = was;
+    else for (const other of box.children) if (other !== part && other.offsetHeight && empty(other)) other.style.setProperty("display", "none", "important");
+  }
+  if (most && page.scrollHeight > most) {
+    document.documentElement.style.cssText += ";height:" + most + "px!important;overflow:hidden!important";
+    document.body.style.cssText += ";position:relative!important;height:" + most + "px!important;min-height:0!important;overflow:clip!important";
+  }
+})()`;
