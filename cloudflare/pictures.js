@@ -44,10 +44,11 @@ const ask = (url) => fetch(url, { signal: AbortSignal.timeout(8000) }).then((ans
 }).catch(() => ({ strict: false, frames: null }));
 
 async function driven(browser, url, size) {
-  const answer = await browser.script(drive(url, size), { timeout: 60_000, keepAlive: 10_000 });
+  const answer = await browser.script(drive(url, size), { library: "puppeteer", timeout: 60_000, keepAlive: 10_000 });
   // Left open, it would use up the day's time.
   const session = answer.headers.get("cf-browser-session-id");
   if (session) await browser.closeSession(session).catch(console.error);
+  if (!answer.ok) console.error(answer.status, (await answer.clone().text()).slice(0, 500));
   return answer;
 }
 

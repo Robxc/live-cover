@@ -55,6 +55,7 @@ test("those websites are pictured by driving the browser, which is always closed
     assert.equal(second.status, 429);
     assert.equal(second.headers.get("Retry-After"), "21");
     assert.deepEqual(closed, ["s1", "s1"]);
+    assert.equal(asked[0][1].library, "puppeteer", "the plain connection drops too soon");
     assert.ok(asked[0][0].includes("https://a.com/%22+alert(1)+%22"), "an address stays an address");
   } finally { globalThis.fetch = before; }
   for (const size of Object.keys(sizes)) assert.doesNotThrow(() => new Function("return " + drive("https://a.com/", size)), size);

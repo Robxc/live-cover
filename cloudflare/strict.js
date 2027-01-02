@@ -15,15 +15,20 @@ export function strict(headers) {
   });
 }
 
-/** What the browser does, as text, because it runs beside the browser and not here. */
+/**
+ * What the browser does, as text, because it runs beside the browser and not here. It needs Cloudflare's
+ * Puppeteer runner, which keeps its connection open. The plain one drops it after about 3 seconds.
+ */
 export function drive(url, size) {
   const { width, height, deviceScaleFactor = 1, isMobile: mobile = false, hasTouch: enabled = false } = sizes[size];
-  return `async ({ send, on }) => {
+  return `async ({ page }) => {
+  const browser = await page.createCDPSession();
+  const send = (...command) => browser.send(...command);
   const within = (time, work) => Promise.race([work, new Promise((done) => setTimeout(done, time))]);
   const run = (expression, time) => within(time, send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }));
   const calm = new Set();
   let told = () => {};
-  on("Page.lifecycleEvent", ({ name, loaderId }) => { if (name === "networkAlmostIdle") { calm.add(loaderId); told(); } });
+  browser.on("Page.lifecycleEvent", ({ name, loaderId }) => { if (name === "networkAlmostIdle") { calm.add(loaderId); told(); } });
   await send("Page.enable");
   await send("Page.setLifecycleEventsEnabled", { enabled: true });
   await send("Page.setBypassCSP", { enabled: true }).catch(() => {});
