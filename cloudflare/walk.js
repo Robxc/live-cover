@@ -8,9 +8,12 @@ import { sizes } from "./sizes.js";
 export const settle = 5000;
 
 // Small screens make very long pages, and a cover only reaches the first five screens, so the rest is
-// cut off to stay sharp.
+// cut off to stay sharp. No browser can save a WebP picture taller than 16,383 pixels, so the longest
+// pages from a computer are cut off just before that.
+export const tallest = (size) => (size === "computer" ? 16_000 : sizes[size].height * 5);
+
 export const walk = (size) => `(async () => {
-  const most = ${size === "computer" ? 0 : sizes[size].height * 5};
+  const most = ${tallest(size)};
   const page = document.scrollingElement, high = innerHeight, best = new Map(), began = performance.now();
   const rest = (time) => new Promise((done) => setTimeout(done, time));
   const go = (top) => scrollTo({ top, behavior: "instant" });
@@ -70,7 +73,7 @@ export const walk = (size) => `(async () => {
     if (box.offsetHeight < need) box.style.cssText = was;
     else for (const other of box.children) if (other !== part && other.offsetHeight && empty(other)) other.style.setProperty("display", "none", "important");
   }
-  if (most && page.scrollHeight > most) {
+  if (page.scrollHeight > most) {
     document.documentElement.style.cssText += ";height:" + most + "px!important;overflow:hidden!important";
     document.body.style.cssText += ";position:relative!important;height:" + most + "px!important;min-height:0!important;overflow:clip!important";
   }
