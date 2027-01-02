@@ -1,6 +1,7 @@
 import { deviceOf, drawable, isTall, part, scene } from "./device.js";
 import { glide, glideLength } from "./glide.js";
 import { textOn } from "./theme.js";
+import { withLength } from "./webm.js";
 
 export const coverSize = { width: 1600, height: 1000 };
 
@@ -211,5 +212,7 @@ async function record({ canvas, paint }, type) {
   await finished;
   // Some browsers say they can film in a format, then give nothing back.
   if (parts.reduce((sum, { size }) => sum + size, 0) < 10_000) return null;
-  return { file: new Blob(parts, { type: type.split(";")[0] }), ending: type.startsWith("video/mp4") ? ".mp4" : ".webm" };
+  const film = new Blob(parts, { type: type.split(";")[0] });
+  if (type.startsWith("video/mp4")) return { file: film, ending: ".mp4" };
+  return { file: new Blob([withLength(new Uint8Array(await film.arrayBuffer()))], { type: film.type }), ending: ".webm" };
 }
